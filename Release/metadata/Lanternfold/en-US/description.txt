@@ -1,0 +1,36 @@
+Lanternfold is a quiet logic puzzle. Light each garden by placing lanterns so that:
+
+• every row holds exactly one lantern
+• every column holds exactly one lantern
+• every coloured plot holds exactly one lantern
+• no two lanterns touch, not even at a corner
+• every numbered stone has exactly that many lanterns in the cells around it, and no lantern stands on a stone
+
+Every garden has exactly one solution and can be solved by reasoning alone.
+
+A NEW GARDEN EVERY DAY
+The daily garden follows the week: 6×6 on Monday and Tuesday, 7×7 on Wednesday, 8×8 on Thursday and Friday, 9×9 on Saturday and Sunday. Monday is the gentlest; Friday and Sunday are the trickiest. Solve the garden on its own day to build a streak, then share your time without giving the solution away.
+
+HINTS THAT EXPLAIN THE STEP
+Stuck? Ask for a hint. It highlights the next logical step and says why it works, for example "Only one cell is left for a lantern in row 3." If a mark on the board is wrong, the hint points to that first. Place the step yourself or let the game do it.
+
+PLAYS OFFLINE. NO ADS. NO ACCOUNT.
+Puzzles are generated on your device, so every garden plays without a connection. There are no ads, no tracking and no sign-in. Your progress stays on your device unless you export it yourself.
+
+WHAT IS FREE
+• Today's daily garden and the two days before it
+• Three complete Journey packs with 70 gardens: Seedlings (20 gardens, 5×5), Courtyard (30 gardens, 6×6) and Stepping Stones (20 gardens, 6×6 with stones)
+• The first 3 gardens of each of the three larger packs
+
+THE FULL GARDEN
+A one-time purchase, no subscription. It unlocks:
+• All 190 Journey gardens in 6 packs, including every garden of Terrace (40 gardens, 7×7), Orchard (40 gardens, 8×8) and Estate (40 gardens, 9×9)
+• Endless mode: new gardens from 5×5 to 9×9, at the difficulty you choose, with or without stones
+• The whole daily archive, so you can replay every earlier daily garden
+
+MADE TO BE COMFORTABLE
+• Undo, optional conflict highlighting and an optional timer
+• Optional sounds and haptics
+• An optional daily reminder, scheduled on your device
+• Light and dark appearance
+• VoiceOver labels for every cell, with actions to place a lantern, mark a cell empty or clear it
