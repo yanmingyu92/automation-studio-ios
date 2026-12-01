@@ -73,14 +73,19 @@
       "app_store_status": "UNCONFIGURED — supply a real App Store URL in config/products.json before publishing any link.",
       "audience": "Strength trainees who want a private log and a clear view of progression.",
       "problem": "Moving an existing training history and deciding how to progress should not require rebuilding a log or surrendering privacy.",
-      "value_proposition": "Log strength training offline, import FitNotes CSV history, and review progression without an account.",
+      "value_proposition": "Log strength training offline, import FitNotes CSV history, and turn actual training history into private insights without an account.",
       "truthful_claims": [
         "Offline strength-training log",
         "FitNotes CSV migration",
         "Progression tracking",
+        "AI Training Brief with on-device Apple Intelligence when available and a computed fallback",
         "Private, account-free core workflow"
       ],
       "feature_details": [
+        {
+          "title": "Understand your recent training",
+          "text": "Generate a Training Brief from actual workout history with on-device Apple Intelligence narration when available and deterministic analysis on other devices."
+        },
         {
           "title": "Log sets without friction",
           "text": "Record strength sessions in a focused, offline training log."
@@ -96,8 +101,8 @@
       ],
       "aso": {
         "name": "BarbellLedger: Workout Log",
-        "subtitle": "Private strength progression",
-        "keyword_list": ["strength log", "workout tracker", "fitnotes", "weight lifting", "gym journal", "progression", "offline"]
+        "subtitle": "Private AI strength insights",
+        "keyword_list": ["strength log", "workout tracker", "fitnotes", "weight lifting", "gym journal", "progression", "AI training", "offline"]
       },
       "custom_product_pages": [
         {
@@ -117,6 +122,15 @@
           "subheadline": "Record sessions offline and review your strength progression.",
           "related_theme": "progression",
           "screenshots": ["Set logging flow", "Exercise history", "Progression view"]
+        },
+        {
+          "id": "ai-training-brief",
+          "audience": "Lifters who want help interpreting their existing strength history",
+          "keyword_focus": "AI workout analysis",
+          "headline": "Understand the work you already logged.",
+          "subheadline": "Generate a private Training Brief with Apple Intelligence narration on supported devices and computed analysis on others.",
+          "related_theme": "progression",
+          "screenshots": ["Training Brief availability and generation", "Generated workout and volume summary", "Next-session progression upsell"]
         },
         {
           "id": "private-offline-log",
