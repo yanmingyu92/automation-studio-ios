@@ -15,13 +15,10 @@ struct DocumentDetailView: View {
     @State private var isUploading = false
     @State private var errorMessage: String?
     @State private var statusMessage: String?
+    @State private var pdfShareURL: URL?
 
     private let ocrService = VisionOCRService()
     private let paperlessService = PaperlessService()
-
-    private var pdfURL: URL? {
-        try? DocumentFileStore.url(forRelativePath: document.localPDFPath)
-    }
 
     var body: some View {
         List {
@@ -139,8 +136,8 @@ struct DocumentDetailView: View {
             }
 
             Section {
-                if let pdfURL, FileManager.default.fileExists(atPath: pdfURL.path) {
-                    ShareLink(item: pdfURL) {
+                if let pdfShareURL {
+                    ShareLink(item: pdfShareURL) {
                         Label("Share or Export PDF", systemImage: "square.and.arrow.up")
                     }
                 }
@@ -153,6 +150,12 @@ struct DocumentDetailView: View {
         }
         .navigationTitle(document.title)
         .navigationBarTitleDisplayMode(.large)
+        .task(id: document.title) { preparePDFShare() }
+        .onDisappear {
+            if let pdfShareURL {
+                DocumentFileStore.removeTemporaryPDFShare(at: pdfShareURL)
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Edit") { showingEditor = true }
@@ -178,6 +181,22 @@ struct DocumentDetailView: View {
         }
     }
 
+    private func preparePDFShare() {
+        if let pdfShareURL {
+            DocumentFileStore.removeTemporaryPDFShare(at: pdfShareURL)
+            self.pdfShareURL = nil
+        }
+        do {
+            pdfShareURL = try DocumentFileStore.makeTemporaryPDFShare(
+                forRelativePath: document.localPDFPath,
+                title: document.title,
+                documentID: document.id
+            )
+        } catch {
+            errorMessage = "The PDF could not be prepared for sharing: \(error.localizedDescription)"
+        }
+    }
+
     private var syncIcon: String {
         switch document.paperlessStatus {
         case .notSynced: "server.rack"
@@ -195,14 +214,28 @@ struct DocumentDetailView: View {
     }
 
     private func recognizeTextAgain() async {
+        let documentID = document.id
+        let localPDFPath = document.localPDFPath
         isRecognizingText = true
         defer { isRecognizingText = false }
+
+        let recognizedText: String
         do {
-            let data = try DocumentFileStore.pdfData(forRelativePath: document.localPDFPath)
-            document.ocrText = try await ocrService.recognizeText(inPDFData: data)
-            document.updatedAt = .now
+            let data = try DocumentFileStore.pdfData(forRelativePath: localPDFPath)
+            recognizedText = try await ocrService.recognizeText(inPDFData: data)
+        } catch {
+            // The document may have been deleted while Vision was running.
+            guard fetchDocument(id: documentID) != nil else { return }
+            errorMessage = error.localizedDescription
+            return
+        }
+
+        guard let document = fetchDocument(id: documentID) else { return }
+        document.ocrText = recognizedText
+        document.updatedAt = .now
+        do {
             try modelContext.save()
-            statusMessage = document.ocrText.isEmpty ? "OCR finished, but no selectable text was found." : "On-device OCR finished and search has been updated."
+            statusMessage = recognizedText.isEmpty ? "OCR finished, but no selectable text was found." : "On-device OCR finished and search has been updated."
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -210,6 +243,9 @@ struct DocumentDetailView: View {
 
     private func uploadToPaperless() async {
         guard store.isPro else { showingPro = true; return }
+        let documentID = document.id
+        let localPDFPath = document.localPDFPath
+        let title = document.title
         isUploading = true
         document.paperlessStatus = .uploading
         document.lastPaperlessAttempt = .now
@@ -221,15 +257,17 @@ struct DocumentDetailView: View {
             guard let serverURL = PaperlessConfiguration.serverURL,
                   let token = try KeychainStore.paperlessToken(),
                   !token.isEmpty else { throw PaperlessError.notConfigured }
-            let data = try DocumentFileStore.pdfData(forRelativePath: document.localPDFPath)
+            let data = try DocumentFileStore.pdfData(forRelativePath: localPDFPath)
             taskID = try await paperlessService.uploadDocument(
                 data,
-                filename: "\(document.title).pdf",
-                title: document.title,
+                filename: "\(title).pdf",
+                title: title,
                 serverURL: serverURL,
                 token: token
             )
         } catch {
+            // Never write a status to a model that may have been deleted during upload.
+            guard let document = fetchDocument(id: documentID) else { return }
             document.paperlessStatus = .failed
             document.lastPaperlessError = error.localizedDescription
             try? modelContext.save()
@@ -237,6 +275,7 @@ struct DocumentDetailView: View {
             return
         }
 
+        guard let document = fetchDocument(id: documentID) else { return }
         document.paperlessTaskID = taskID
         document.paperlessStatus = .accepted
         document.lastPaperlessError = nil
@@ -247,6 +286,13 @@ struct DocumentDetailView: View {
             document.lastPaperlessError = "The server accepted task \(taskID), but the local status could not be saved: \(error.localizedDescription)"
             statusMessage = document.lastPaperlessError
         }
+    }
+
+    private func fetchDocument(id: UUID) -> DocumentRecord? {
+        let descriptor = FetchDescriptor<DocumentRecord>(
+            predicate: #Predicate { $0.id == id }
+        )
+        return try? modelContext.fetch(descriptor).first
     }
 
     private func deleteDocument() {
@@ -275,7 +321,15 @@ struct DocumentDetailView: View {
         }
 
         notifications.cancelReminders(forDocumentID: documentID)
-        try? DocumentFileStore.finishPDFDeletion(pendingDeletion)
         dismiss()
+        do {
+            try DocumentFileStore.finishPDFDeletion(pendingDeletion)
+        } catch {
+            let message = "The document was deleted, but its private temporary file could not be removed. DocKeeper will retry cleanup when you open Settings. \(error.localizedDescription)"
+            NotificationCenter.default.post(
+                name: DocumentFileStore.deletionCleanupFailedNotification,
+                object: message
+            )
+        }
     }
 }

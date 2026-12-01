@@ -1,7 +1,56 @@
 import Foundation
+import PhotosUI
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
+
+// The scanner hands off immutable images that are not mutated during PDF conversion.
+private struct ScannedPagesSnapshot: @unchecked Sendable {
+    let pages: [UIImage]
+}
+
+private struct PreparedDocumentImport: Sendable {
+    let localPDFPath: String
+    let thumbnailData: Data?
+}
+
+private actor DocumentImportService {
+    func readFile(at url: URL) throws -> Data {
+        try Task.checkCancellation()
+        let data = try Data(contentsOf: url)
+        try Task.checkCancellation()
+        return data
+    }
+
+    func makePDF(from snapshot: ScannedPagesSnapshot) throws -> Data {
+        try Task.checkCancellation()
+        let data = try DocumentFileStore.makePDF(from: snapshot.pages)
+        try Task.checkCancellation()
+        return data
+    }
+
+    func makePDF(fromPhotoData data: Data) throws -> Data {
+        try Task.checkCancellation()
+        guard let image = UIImage(data: data) else {
+            throw DocumentFileStoreError.invalidImage
+        }
+        return try makePDF(from: ScannedPagesSnapshot(pages: [image]))
+    }
+
+    func prepareDocument(pdfData: Data) throws -> PreparedDocumentImport {
+        try Task.checkCancellation()
+        let path = try DocumentFileStore.savePDF(pdfData)
+        DocumentFileStore.registerDraftPDF(path)
+        let thumbnail = DocumentFileStore.thumbnail(forPDFData: pdfData)
+        return PreparedDocumentImport(localPDFPath: path, thumbnailData: thumbnail)
+    }
+
+    func discardDocument(atPath path: String) {
+        if (try? DocumentFileStore.deletePDF(forRelativePath: path)) != nil {
+            DocumentFileStore.unregisterDraftPDF(path)
+        }
+    }
+}
 
 @MainActor
 final class DocumentImportController: ObservableObject {
@@ -10,27 +59,31 @@ final class DocumentImportController: ObservableObject {
     @Published var draft: DocumentDraft?
     @Published var errorMessage: String?
 
+    private let importService = DocumentImportService()
     private let ocrService = VisionOCRService()
 
     func importScannedPages(_ pages: [UIImage]) async {
+        guard beginProcessing(message: "Building your PDF…") else { return }
+        defer { isProcessing = false }
+        let snapshot = ScannedPagesSnapshot(pages: pages)
         do {
-            processingMessage = "Building your PDF…"
-            let data = try DocumentFileStore.makePDF(from: pages)
-            let title = "Scanned document \(Self.scanDateFormatter.string(from: .now))"
-            await process(pdfData: data, suggestedTitle: title)
+            let data = try await importService.makePDF(from: snapshot)
+            await process(pdfData: data, suggestedTitle: "Scanned document \(Self.scanDateFormatter.string(from: .now))")
         } catch {
             present(error)
         }
     }
 
-    func importPhoto(data: Data) async {
-        guard let image = UIImage(data: data) else {
-            errorMessage = DocumentFileStoreError.invalidImage.localizedDescription
-            return
-        }
+    func importPhoto(_ selection: PhotosPickerItem) async {
+        guard beginProcessing(message: "Loading your photo…") else { return }
+        defer { isProcessing = false }
         do {
+            guard let data = try await selection.loadTransferable(type: Data.self) else {
+                throw DocumentFileStoreError.invalidImage
+            }
+            try Task.checkCancellation()
             processingMessage = "Converting your photo to PDF…"
-            let pdfData = try DocumentFileStore.makePDF(from: [image])
+            let pdfData = try await importService.makePDF(fromPhotoData: data)
             await process(pdfData: pdfData, suggestedTitle: "Imported photo")
         } catch {
             present(error)
@@ -38,30 +91,24 @@ final class DocumentImportController: ObservableObject {
     }
 
     func importFile(at url: URL) async {
+        guard beginProcessing(message: "Reading your document…") else { return }
+        defer { isProcessing = false }
         let accessing = url.startAccessingSecurityScopedResource()
         defer {
             if accessing { url.stopAccessingSecurityScopedResource() }
         }
 
+        let suggestedTitle = url.deletingPathExtension().lastPathComponent
+        let type = UTType(filenameExtension: url.pathExtension.lowercased())
         do {
-            processingMessage = "Reading your document…"
-            // Read off the main actor so a large or slow (network/iCloud) file cannot freeze the UI.
-            let data = try await Task.detached(priority: .userInitiated) {
-                try Data(contentsOf: url)
-            }.value
+            let data = try await importService.readFile(at: url)
             try Task.checkCancellation()
-            let type = UTType(filenameExtension: url.pathExtension.lowercased())
             if type?.conforms(to: .pdf) == true {
-                await process(
-                    pdfData: data,
-                    suggestedTitle: url.deletingPathExtension().lastPathComponent
-                )
-            } else if type?.conforms(to: .image) == true, let image = UIImage(data: data) {
-                let pdfData = try DocumentFileStore.makePDF(from: [image])
-                await process(
-                    pdfData: pdfData,
-                    suggestedTitle: url.deletingPathExtension().lastPathComponent
-                )
+                await process(pdfData: data, suggestedTitle: suggestedTitle)
+            } else if type?.conforms(to: .image) == true {
+                processingMessage = "Converting your image to PDF…"
+                let pdfData = try await importService.makePDF(fromPhotoData: data)
+                await process(pdfData: pdfData, suggestedTitle: suggestedTitle)
             } else {
                 throw DocumentFileStoreError.invalidPDF
             }
@@ -70,19 +117,20 @@ final class DocumentImportController: ObservableObject {
         }
     }
 
-    private func process(pdfData: Data, suggestedTitle: String) async {
-        guard !isProcessing else { return }
+    private func beginProcessing(message: String) -> Bool {
+        guard !isProcessing else { return false }
         isProcessing = true
-        processingMessage = "Saving a private local copy…"
-        defer { isProcessing = false }
+        processingMessage = message
+        return true
+    }
 
+    private func process(pdfData: Data, suggestedTitle: String) async {
+        processingMessage = "Saving a private local copy…"
         var savedPath: String?
         do {
             try Task.checkCancellation()
-            let path = try DocumentFileStore.savePDF(pdfData)
-            savedPath = path
-            DocumentFileStore.registerDraftPDF(path)
-            let thumbnail = DocumentFileStore.thumbnail(forPDFData: pdfData)
+            let prepared = try await importService.prepareDocument(pdfData: pdfData)
+            savedPath = prepared.localPDFPath
 
             processingMessage = "Recognizing text on this device…"
             var text = ""
@@ -100,15 +148,15 @@ final class DocumentImportController: ObservableObject {
 
             try Task.checkCancellation()
             draft = DocumentDraft(
-                localPDFPath: path,
+                localPDFPath: prepared.localPDFPath,
                 suggestedTitle: suggestedTitle.isEmpty ? "Untitled document" : suggestedTitle,
-                thumbnailData: thumbnail,
+                thumbnailData: prepared.thumbnailData,
                 ocrText: text,
                 processingWarning: warning
             )
         } catch {
-            if let savedPath, (try? DocumentFileStore.deletePDF(forRelativePath: savedPath)) != nil {
-                DocumentFileStore.unregisterDraftPDF(savedPath)
+            if let savedPath {
+                await importService.discardDocument(atPath: savedPath)
             }
             present(error)
         }

@@ -56,6 +56,7 @@
 		C489DD35111CB5312A9B7888 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
 		CEE360C76FB3256EF91A6377 /* DocKeeper.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DocKeeper.entitlements; sourceTree = "<group>"; };
 		D81425C355D4778458E90F62 /* DocumentEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentEditorView.swift; sourceTree = "<group>"; };
+		E5B24B656BDEDEDA6A1387E8 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		EB5CC2165DE48FED43B3D2D1 /* DocumentFileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentFileStore.swift; sourceTree = "<group>"; };
 		F8FF723DB5230AE45FDDC543 /* PaperlessSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperlessSettingsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -83,6 +84,14 @@
 			path = DocKeeper;
 			sourceTree = "<group>";
 		};
+		A7407EED454EE2F8AC2131E2 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				E5B24B656BDEDEDA6A1387E8 /* Version.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
 		B47FBB080A4C554B5DB3EF91 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -94,6 +103,7 @@
 		D3D61DE6E9195AC43A45F9D8 = {
 			isa = PBXGroup;
 			children = (
+				A7407EED454EE2F8AC2131E2 /* Config */,
 				6A61482C1542292F876C0084 /* DocKeeper */,
 				B47FBB080A4C554B5DB3EF91 /* Products */,
 			);
@@ -240,16 +250,15 @@
 /* Begin XCBuildConfiguration section */
 		571C5C2EF1922865DA11D8CB /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = E5B24B656BDEDEDA6A1387E8 /* Version.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = DocKeeper/DocKeeper.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = DocKeeper/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.automationstudio.dockeeper;
 				PRODUCT_NAME = DocKeeper;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -258,16 +267,15 @@
 		};
 		6A782F7C4BE606EB07388317 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = E5B24B656BDEDEDA6A1387E8 /* Version.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = DocKeeper/DocKeeper.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = DocKeeper/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.automationstudio.dockeeper;
 				PRODUCT_NAME = DocKeeper;
 				TARGETED_DEVICE_FAMILY = "1,2";

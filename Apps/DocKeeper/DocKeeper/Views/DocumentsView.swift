@@ -39,15 +39,17 @@ struct DocumentsView: View {
     @State private var filter: DocumentListFilter = .all
     @State private var sheet: DocumentSheet?
     @State private var photoSelection: PhotosPickerItem?
+    @State private var showingPhotoPicker = false
     @State private var showingFileImporter = false
     @State private var importTask: Task<Void, Never>?
     @State private var activeDraft: DocumentDraft?
     @State private var documentPendingDeletion: DocumentRecord?
     @State private var didRemoveAbandonedDrafts = false
+    @State private var currentDay = Calendar.current.startOfDay(for: .now)
 
     private var filteredDocuments: [DocumentRecord] {
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: .now)
+        let today = currentDay
         let nextMonth = calendar.date(byAdding: .day, value: 30, to: today) ?? today
         return documents.filter { document in
             let matchesFilter: Bool
@@ -189,6 +191,7 @@ struct DocumentsView: View {
         NavigationStack {
             libraryWithToolbar
         }
+        .refreshingCalendarDay($currentDay)
         .sheet(item: $sheet, onDismiss: abandonUnsavedDraft) { item in
             documentSheet(for: item)
         }
@@ -197,11 +200,22 @@ struct DocumentsView: View {
             allowedContentTypes: [.pdf, .image],
             onCompletion: handleFileImport
         )
+        .photosPicker(
+            isPresented: $showingPhotoPicker,
+            selection: $photoSelection,
+            matching: .images,
+            photoLibrary: .shared()
+        )
         .onChange(of: photoSelection) { _, selection in
             handlePhotoSelection(selection)
         }
         .onChange(of: importer.draft) { _, draft in
             presentImportedDraft(draft)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: DocumentFileStore.deletionCleanupFailedNotification)) { notification in
+            if let message = notification.object as? String {
+                importer.errorMessage = message
+            }
         }
         .task { removeAbandonedDrafts() }
         .alert("Document Import", isPresented: errorPresented) {
@@ -250,8 +264,8 @@ struct DocumentsView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button("Scan Document", systemImage: "doc.viewfinder", action: beginScan)
-                        PhotosPicker(selection: $photoSelection, matching: .images, photoLibrary: .shared()) {
-                            Label("Choose Photo", systemImage: "photo")
+                        Button("Choose Photo", systemImage: "photo") {
+                            guardCanAdd { showingPhotoPicker = true }
                         }
                         Button("Import PDF or Image", systemImage: "folder") {
                             guardCanAdd { showingFileImporter = true }
@@ -305,17 +319,7 @@ struct DocumentsView: View {
         guard let selection else { return }
         photoSelection = nil
         guardCanAdd {
-            runImport {
-                do {
-                    guard let data = try await selection.loadTransferable(type: Data.self) else {
-                        throw DocumentFileStoreError.invalidImage
-                    }
-                    await importer.importPhoto(data: data)
-                } catch {
-                    if error is CancellationError || Task.isCancelled { return }
-                    importer.errorMessage = error.localizedDescription
-                }
-            }
+            runImport { await importer.importPhoto(selection) }
         }
     }
 
@@ -431,7 +435,7 @@ struct DocumentsView: View {
         do {
             try DocumentFileStore.finishPDFDeletion(pendingDeletion)
         } catch {
-            importer.errorMessage = "The document was deleted, but its private temporary file could not be removed: \(error.localizedDescription)"
+            importer.errorMessage = "The document was deleted, but its private temporary file could not be removed. DocKeeper will retry cleanup when you open Settings. \(error.localizedDescription)"
         }
     }
 }

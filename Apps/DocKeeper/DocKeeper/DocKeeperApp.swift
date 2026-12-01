@@ -41,6 +41,7 @@ struct DocKeeperApp: App {
 }
 
 struct RootView: View {
+    @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var notifications: NotificationManager
 
     var body: some View {
@@ -54,5 +55,13 @@ struct RootView: View {
         }
         .tint(Color("AccentColor"))
         .task { await notifications.refreshAuthorization() }
+        .task { retryPendingPDFDeletions() }
+    }
+
+    private func retryPendingPDFDeletions() {
+        guard let records = try? modelContext.fetch(FetchDescriptor<DocumentRecord>()) else { return }
+        let referencedPaths = Set(records.map(\.localPDFPath))
+        // Settings retries and surfaces any failure; never remove a recovery copy if lookup fails.
+        try? DocumentFileStore.retryPendingPDFDeletions(keepingReferencedPDFPaths: referencedPaths)
     }
 }

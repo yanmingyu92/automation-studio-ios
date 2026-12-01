@@ -3,8 +3,9 @@ import SwiftUI
 
 struct DashboardView: View {
     @Query(sort: [SortDescriptor(\DocumentRecord.updatedAt, order: .reverse)]) private var documents: [DocumentRecord]
+    @State private var currentDay = Calendar.current.startOfDay(for: .now)
 
-    private var today: Date { Calendar.current.startOfDay(for: .now) }
+    private var today: Date { currentDay }
     private var thirtyDaysOut: Date { Calendar.current.date(byAdding: .day, value: 30, to: today) ?? today }
 
     private var expired: [DocumentRecord] {
@@ -52,6 +53,7 @@ struct DashboardView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Expirations")
         }
+        .refreshingCalendarDay($currentDay)
     }
 }
 

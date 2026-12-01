@@ -34,11 +34,12 @@ struct DocumentThumbnail: View {
 struct ExpiryBadge: View {
     let date: Date
     let label: String
+    @State private var currentDay = Calendar.current.startOfDay(for: .now)
 
     private var state: (text: String, color: Color) {
         let days = Calendar.current.dateComponents(
             [.day],
-            from: Calendar.current.startOfDay(for: .now),
+            from: currentDay,
             to: Calendar.current.startOfDay(for: date)
         ).day ?? 0
         if days < 0 { return ("Expired", .red) }
@@ -54,6 +55,32 @@ struct ExpiryBadge: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(state.color.opacity(0.1), in: Capsule())
+            .refreshingCalendarDay($currentDay)
+    }
+}
+
+private struct CalendarDayRefreshModifier: ViewModifier {
+    @Binding var currentDay: Date
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear(perform: refresh)
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+                refresh()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                refresh()
+            }
+    }
+
+    private func refresh() {
+        currentDay = Calendar.current.startOfDay(for: .now)
+    }
+}
+
+extension View {
+    func refreshingCalendarDay(_ currentDay: Binding<Date>) -> some View {
+        modifier(CalendarDayRefreshModifier(currentDay: currentDay))
     }
 }
 
@@ -92,6 +119,8 @@ struct ProcessingOverlay: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Button("Cancel", role: .cancel, action: onCancel)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .padding(28)
             .frame(maxWidth: 330)

@@ -3,6 +3,7 @@ import SwiftUI
 import UserNotifications
 
 struct SettingsView: View {
+    @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var store: StoreManager
     @EnvironmentObject private var notifications: NotificationManager
     @Query(sort: [SortDescriptor(\DocumentRecord.createdAt, order: .forward)]) private var documents: [DocumentRecord]
@@ -73,7 +74,7 @@ struct SettingsView: View {
 
                 Section("Data Export") {
                     Button {
-                        Task { prepareExport() }
+                        Task { await prepareExport() }
                     } label: {
                         if isExporting {
                             HStack { ProgressView(); Text("Preparing archive…") }
@@ -113,7 +114,20 @@ struct SettingsView: View {
             } message: {
                 Text(errorMessage ?? "")
             }
-            .task { await notifications.refreshAuthorization() }
+            .task {
+                await notifications.refreshAuthorization()
+                retryPendingPDFDeletions()
+            }
+        }
+    }
+
+    private func retryPendingPDFDeletions() {
+        do {
+            let records = try modelContext.fetch(FetchDescriptor<DocumentRecord>())
+            let referencedPaths = Set(records.map(\.localPDFPath))
+            try DocumentFileStore.retryPendingPDFDeletions(keepingReferencedPDFPaths: referencedPaths)
+        } catch {
+            errorMessage = "Some deleted document files could not be cleaned up. DocKeeper will retry the next time you open Settings. \(error.localizedDescription)"
         }
     }
 
@@ -132,7 +146,7 @@ struct SettingsView: View {
         Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
     }
 
-    private func prepareExport() {
+    private func prepareExport() async {
         isExporting = true
         defer { isExporting = false }
         do {
@@ -141,7 +155,32 @@ struct SettingsView: View {
                 exportURL = nil
                 try? FileManager.default.removeItem(at: previous)
             }
-            exportURL = try DocumentExportService.makeArchive(for: documents)
+            let snapshots = documents.map { document in
+                DocumentExportSnapshot(
+                    id: document.id,
+                    title: document.title,
+                    merchant: document.merchant,
+                    category: document.category.rawValue,
+                    purchaseDate: document.purchaseDate,
+                    expiryDate: document.expiryDate,
+                    renewalDate: document.renewalDate,
+                    notes: document.notes,
+                    tags: document.tags,
+                    ocrText: document.ocrText,
+                    originalPDFFilename: document.localPDFPath,
+                    thumbnailData: document.thumbnailData,
+                    remindersEnabled: document.remindersEnabled,
+                    reminderLeadDays: document.reminderLeadDays,
+                    createdAt: document.createdAt,
+                    updatedAt: document.updatedAt,
+                    paperlessStatus: document.paperlessStatus.rawValue,
+                    paperlessTaskID: document.paperlessTaskID,
+                    lastPaperlessAttempt: document.lastPaperlessAttempt
+                )
+            }
+            exportURL = try await DocumentExportService.makeArchive(for: snapshots)
+        } catch is CancellationError {
+            // Cancellation is not an export failure.
         } catch {
             errorMessage = "Export stopped: \(error.localizedDescription)"
         }

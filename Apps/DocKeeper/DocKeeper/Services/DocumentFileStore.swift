@@ -23,6 +23,8 @@ enum DocumentFileStoreError: LocalizedError {
 }
 
 enum DocumentFileStore {
+    static let deletionCleanupFailedNotification = Notification.Name("DocKeeper.DocumentDeletionCleanupFailed")
+
     struct PendingPDFDeletion {
         let originalURL: URL
         let tombstoneURL: URL?
@@ -93,6 +95,35 @@ enum DocumentFileStore {
         }
     }
 
+    static func makeTemporaryPDFShare(forRelativePath path: String, title: String, documentID: UUID) throws -> URL {
+        let originalURL = try url(forRelativePath: path)
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: originalURL.path) else {
+            throw DocumentFileStoreError.missingPDF
+        }
+
+        let invalidCharacters = CharacterSet(charactersIn: "/\\").union(.controlCharacters)
+        var filename = title.components(separatedBy: invalidCharacters).joined(separator: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        filename = String(filename.prefix(80)).trimmingCharacters(in: .whitespacesAndNewlines)
+        if filename.isEmpty || filename == "." || filename == ".." {
+            filename = "Document"
+        }
+
+        let directory = manager.temporaryDirectory
+            .appendingPathComponent("DocKeeper-PDF-Shares", isDirectory: true)
+            .appendingPathComponent(documentID.uuidString, isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+        let shareURL = directory.appendingPathComponent("\(filename).pdf")
+        try manager.copyItem(at: originalURL, to: shareURL)
+        return shareURL
+    }
+
+    static func removeTemporaryPDFShare(at url: URL) {
+        try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+    }
+
     // Unsaved drafts exist only in memory, so a draft PDF would be orphaned if the app
     // is terminated while the editor is open. Their file names are recorded here so the
     // next launch can remove any that never became a saved document.
@@ -118,6 +149,42 @@ enum DocumentFileStore {
         }
     }
 
+    private struct PendingPDFDeletionRecord: Codable {
+        let originalPath: String
+        let tombstoneName: String
+    }
+
+    private static let pendingDeletionsKey = "documents.pendingPDFDeletions"
+
+    private static var pendingDeletionRecords: [PendingPDFDeletionRecord] {
+        guard let data = UserDefaults.standard.data(forKey: pendingDeletionsKey) else { return [] }
+        return (try? JSONDecoder().decode([PendingPDFDeletionRecord].self, from: data)) ?? []
+    }
+
+    private static func registerPDFDeletion(_ pending: PendingPDFDeletion, originalPath: String) {
+        guard let tombstoneURL = pending.tombstoneURL else { return }
+        var records = pendingDeletionRecords
+        let record = PendingPDFDeletionRecord(
+            originalPath: originalPath,
+            tombstoneName: tombstoneURL.lastPathComponent
+        )
+        guard !records.contains(where: { $0.tombstoneName == record.tombstoneName }) else { return }
+        records.append(record)
+        let data = try? JSONEncoder().encode(records)
+        UserDefaults.standard.set(data, forKey: pendingDeletionsKey)
+    }
+
+    private static func unregisterPDFDeletion(_ pending: PendingPDFDeletion) {
+        guard let tombstoneName = pending.tombstoneURL?.lastPathComponent else { return }
+        let records = pendingDeletionRecords.filter { $0.tombstoneName != tombstoneName }
+        if records.isEmpty {
+            UserDefaults.standard.removeObject(forKey: pendingDeletionsKey)
+        } else {
+            let data = try? JSONEncoder().encode(records)
+            UserDefaults.standard.set(data, forKey: pendingDeletionsKey)
+        }
+    }
+
     static func beginPDFDeletion(forRelativePath path: String) throws -> PendingPDFDeletion {
         let originalURL = try url(forRelativePath: path)
         let manager = FileManager.default
@@ -126,23 +193,69 @@ enum DocumentFileStore {
         }
         let tombstoneURL = try documentsDirectory()
             .appendingPathComponent(".pending-delete-\(UUID().uuidString)")
-        try manager.moveItem(at: originalURL, to: tombstoneURL)
-        return PendingPDFDeletion(originalURL: originalURL, tombstoneURL: tombstoneURL)
+        let pending = PendingPDFDeletion(originalURL: originalURL, tombstoneURL: tombstoneURL)
+        // Register before moving so even termination between the two operations is recoverable.
+        registerPDFDeletion(pending, originalPath: path)
+        do {
+            try manager.moveItem(at: originalURL, to: tombstoneURL)
+        } catch {
+            unregisterPDFDeletion(pending)
+            throw error
+        }
+        return pending
     }
 
     static func rollbackPDFDeletion(_ pending: PendingPDFDeletion) throws {
         guard let tombstoneURL = pending.tombstoneURL,
-              FileManager.default.fileExists(atPath: tombstoneURL.path) else { return }
+              FileManager.default.fileExists(atPath: tombstoneURL.path) else {
+            unregisterPDFDeletion(pending)
+            return
+        }
         guard !FileManager.default.fileExists(atPath: pending.originalURL.path) else {
             throw DocumentFileStoreError.restorationConflict
         }
         try FileManager.default.moveItem(at: tombstoneURL, to: pending.originalURL)
+        unregisterPDFDeletion(pending)
     }
 
     static func finishPDFDeletion(_ pending: PendingPDFDeletion) throws {
-        guard let tombstoneURL = pending.tombstoneURL,
-              FileManager.default.fileExists(atPath: tombstoneURL.path) else { return }
-        try FileManager.default.removeItem(at: tombstoneURL)
+        if let tombstoneURL = pending.tombstoneURL,
+           FileManager.default.fileExists(atPath: tombstoneURL.path) {
+            try FileManager.default.removeItem(at: tombstoneURL)
+        }
+        unregisterPDFDeletion(pending)
+    }
+
+    /// Restores interrupted deletions for saved records and purges only unreferenced tombstones.
+    /// If both files exist, the tombstone remains available as a conflict recovery copy.
+    static func retryPendingPDFDeletions(keepingReferencedPDFPaths referencedPaths: Set<String>) throws {
+        let directory = try documentsDirectory()
+        let manager = FileManager.default
+        var firstError: Error?
+
+        for record in pendingDeletionRecords {
+            let pending = PendingPDFDeletion(
+                originalURL: directory.appendingPathComponent(record.originalPath),
+                tombstoneURL: directory.appendingPathComponent(record.tombstoneName)
+            )
+            let tombstoneExists = manager.fileExists(atPath: pending.tombstoneURL?.path ?? "")
+            if tombstoneExists && referencedPaths.contains(record.originalPath) {
+                if manager.fileExists(atPath: pending.originalURL.path) { continue }
+                do {
+                    try rollbackPDFDeletion(pending)
+                } catch {
+                    if firstError == nil { firstError = error }
+                }
+                continue
+            }
+            do {
+                try finishPDFDeletion(pending)
+            } catch {
+                if firstError == nil { firstError = error }
+            }
+        }
+
+        if let firstError { throw firstError }
     }
 
     static func makePDF(from images: [UIImage]) throws -> Data {

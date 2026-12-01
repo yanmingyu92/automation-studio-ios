@@ -1,5 +1,27 @@
 import Foundation
 
+struct DocumentExportSnapshot: Sendable {
+    let id: UUID
+    let title: String
+    let merchant: String
+    let category: String
+    let purchaseDate: Date?
+    let expiryDate: Date?
+    let renewalDate: Date?
+    let notes: String
+    let tags: [String]
+    let ocrText: String
+    let originalPDFFilename: String
+    let thumbnailData: Data?
+    let remindersEnabled: Bool
+    let reminderLeadDays: Int
+    let createdAt: Date
+    let updatedAt: Date
+    let paperlessStatus: String
+    let paperlessTaskID: String?
+    let lastPaperlessAttempt: Date?
+}
+
 struct DocumentExportArchive: Codable {
     struct ExportedDocument: Codable {
         let id: UUID
@@ -31,31 +53,39 @@ struct DocumentExportArchive: Codable {
 }
 
 enum DocumentExportService {
-    static func makeArchive(for records: [DocumentRecord]) throws -> URL {
-        let exported = try records.map { record in
-            DocumentExportArchive.ExportedDocument(
-                id: record.id,
-                title: record.title,
-                merchant: record.merchant,
-                category: record.category.rawValue,
-                purchaseDate: record.purchaseDate,
-                expiryDate: record.expiryDate,
-                renewalDate: record.renewalDate,
-                notes: record.notes,
-                tags: record.tags,
-                ocrText: record.ocrText,
-                originalPDFFilename: record.localPDFPath,
-                pdfData: try DocumentFileStore.pdfData(forRelativePath: record.localPDFPath),
-                thumbnailData: record.thumbnailData,
-                remindersEnabled: record.remindersEnabled,
-                reminderLeadDays: record.reminderLeadDays,
-                createdAt: record.createdAt,
-                updatedAt: record.updatedAt,
-                paperlessStatus: record.paperlessStatus.rawValue,
-                paperlessTaskID: record.paperlessTaskID,
-                lastPaperlessAttempt: record.lastPaperlessAttempt
+    static func makeArchive(for snapshots: [DocumentExportSnapshot]) async throws -> URL {
+        try await Task.detached(priority: .userInitiated) {
+            try makeArchiveInBackground(for: snapshots)
+        }.value
+    }
+
+    private static func makeArchiveInBackground(for snapshots: [DocumentExportSnapshot]) throws -> URL {
+        let exported = try snapshots.map { snapshot in
+            try Task.checkCancellation()
+            return DocumentExportArchive.ExportedDocument(
+                id: snapshot.id,
+                title: snapshot.title,
+                merchant: snapshot.merchant,
+                category: snapshot.category,
+                purchaseDate: snapshot.purchaseDate,
+                expiryDate: snapshot.expiryDate,
+                renewalDate: snapshot.renewalDate,
+                notes: snapshot.notes,
+                tags: snapshot.tags,
+                ocrText: snapshot.ocrText,
+                originalPDFFilename: snapshot.originalPDFFilename,
+                pdfData: try DocumentFileStore.pdfData(forRelativePath: snapshot.originalPDFFilename),
+                thumbnailData: snapshot.thumbnailData,
+                remindersEnabled: snapshot.remindersEnabled,
+                reminderLeadDays: snapshot.reminderLeadDays,
+                createdAt: snapshot.createdAt,
+                updatedAt: snapshot.updatedAt,
+                paperlessStatus: snapshot.paperlessStatus,
+                paperlessTaskID: snapshot.paperlessTaskID,
+                lastPaperlessAttempt: snapshot.lastPaperlessAttempt
             )
         }
+        try Task.checkCancellation()
         let archive = DocumentExportArchive(
             format: "DocKeeper portable document archive",
             version: 1,
@@ -66,6 +96,7 @@ enum DocumentExportService {
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(archive)
+        try Task.checkCancellation()
         let name = "DocKeeper-Export-\(ISO8601DateFormatter().string(from: .now))-\(UUID().uuidString).json"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         try data.write(to: url, options: .atomic)
