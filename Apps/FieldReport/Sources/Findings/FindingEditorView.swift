@@ -41,9 +41,14 @@ struct FindingEditorView: View {
                         Text(severity.rawValue).tag(severity)
                     }
                 }
-                Label(finding.severity.reportDescription, systemImage: finding.severity.symbol)
-                    .font(.footnote)
-                    .foregroundStyle(finding.severity.color)
+                Label {
+                    Text(finding.severity.reportDescription)
+                } icon: {
+                    Image(systemName: finding.severity.symbol)
+                        .accessibilityHidden(true)
+                }
+                .font(.footnote)
+                .foregroundStyle(finding.severity.color)
             }
 
             Section {
@@ -78,6 +83,8 @@ struct FindingEditorView: View {
                                                 .foregroundStyle(.white, .red)
                                         }
                                         .buttonStyle(.borderless)
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Rectangle())
                                         .accessibilityLabel("Delete photo")
                                         .padding(5)
                                     }
@@ -124,6 +131,8 @@ struct FindingEditorView: View {
                         }
                         // Borderless: default-style buttons sharing one Form row all fire on a single row tap.
                         .buttonStyle(.borderless)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                         .accessibilityLabel(player.isPlaying ? "Pause voice note" : "Play voice note")
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Recorded audio")
@@ -137,6 +146,8 @@ struct FindingEditorView: View {
                             Image(systemName: "trash")
                         }
                         .buttonStyle(.borderless)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                         .accessibilityLabel("Delete voice note")
                     }
                 } else {
@@ -236,6 +247,8 @@ struct FindingEditorView: View {
                         errorMessage = error.localizedDescription
                     }
                 }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
             }
         }
         .onChange(of: photoSelection) { _, items in
@@ -246,8 +259,8 @@ struct FindingEditorView: View {
         .photosPicker(isPresented: $isPhotoPickerPresented, selection: $photoSelection, maxSelectionCount: 6, matching: .images)
         .onDisappear {
             player.stop()
-            // Writing to a model after it was deleted and saved is a SwiftData fault.
-            guard !didDeleteFinding else { return }
+            // Never write to a deleted or detached model, including after a failed deletion.
+            guard !didDeleteFinding, !finding.isDeleted, finding.modelContext != nil else { return }
             finding.updatedAt = .now
             finding.project?.updatedAt = .now
             try? modelContext.save()
@@ -465,6 +478,8 @@ struct FindingEditorView: View {
                 try? FileManager.default.removeItem(at: url)
             }
         } catch {
+            // A failed save must not leave the photo pending deletion for a later context save.
+            modelContext.rollback()
             errorMessage = "The photo could not be deleted. \(error.localizedDescription)"
         }
         photoToDelete = nil
@@ -490,6 +505,8 @@ struct FindingEditorView: View {
             }
             dismiss()
         } catch {
+            // Roll back the finding and its cascade-deleted photos before any later save or onDisappear write.
+            modelContext.rollback()
             errorMessage = "The finding could not be deleted. \(error.localizedDescription)"
         }
     }

@@ -31,6 +31,7 @@
 		922395E06E3D0C9C5F1EFDAE /* FieldReportApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED401947F3BD0EC732E76DAF /* FieldReportApp.swift */; };
 		9BBACDDE856DF63641E7395C /* FieldReportStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3662D98E9E2F475FFC2E8AFC /* FieldReportStyle.swift */; };
 		A947F52B51CE011AF2FDE6AE /* ReportExportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AF84E7AA24E210A3229B2F5 /* ReportExportView.swift */; };
+		AE0AC59A2101E0108DBF390F /* IdleTimerActivityCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87C69F7E55FD86A01BD24515 /* IdleTimerActivityCoordinator.swift */; };
 		B48D814553FDAF08785A6856 /* ProjectListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2D41EE109550173D0AF969A /* ProjectListView.swift */; };
 		C4089AE9C367E63032A79DD6 /* StoreManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F7277F566A92F96CDF08440 /* StoreManager.swift */; };
 		C7DCD6CC12AE7CAE9EA1D5F6 /* RecordingSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D899B57073026EC4211A3ED /* RecordingSheet.swift */; };
@@ -56,10 +57,12 @@
 		739A017E3C0D32D96A8DDEEF /* SpeechModelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechModelView.swift; sourceTree = "<group>"; };
 		760528FD81DA9689F4B40CC2 /* LocalFileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalFileStore.swift; sourceTree = "<group>"; };
 		7C4FBA0BE5E7926B5E7F245B /* Argmax-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Argmax-LICENSE.txt"; sourceTree = "<group>"; };
+		87C69F7E55FD86A01BD24515 /* IdleTimerActivityCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdleTimerActivityCoordinator.swift; sourceTree = "<group>"; };
 		A2D41EE109550173D0AF969A /* ProjectListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectListView.swift; sourceTree = "<group>"; };
 		B2DEB6D95F18DC2696450DDC /* NewFindingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewFindingView.swift; sourceTree = "<group>"; };
 		B3FE0973D4EE0666F87A63D1 /* AudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
 		BB53205D652D1A2148CD3BE4 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		BC7C7C8573299E09296BE9FD /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		BF0EBC3E8836098CA106DD05 /* TranscriptionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionManager.swift; sourceTree = "<group>"; };
 		D17383705721C3DF080B234F /* Privacy.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Privacy.txt; sourceTree = "<group>"; };
 		D5617982276C6A631044219E /* Argmax-NOTICES.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Argmax-NOTICES.txt"; sourceTree = "<group>"; };
@@ -133,6 +136,14 @@
 			path = Reports;
 			sourceTree = "<group>";
 		};
+		2B25EC28AD7755C7C6EB681B /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				BC7C7C8573299E09296BE9FD /* Version.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
 		306B05B46478519B625AADEA /* Settings */ = {
 			isa = PBXGroup;
 			children = (
@@ -153,6 +164,7 @@
 			isa = PBXGroup;
 			children = (
 				ED401947F3BD0EC732E76DAF /* FieldReportApp.swift */,
+				87C69F7E55FD86A01BD24515 /* IdleTimerActivityCoordinator.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -207,6 +219,7 @@
 		DE69F40048399FE324E8DB1D = {
 			isa = PBXGroup;
 			children = (
+				2B25EC28AD7755C7C6EB681B /* Config */,
 				08175C758B2CBEEC92DE86FF /* Resources */,
 				154A4C4A571E067B15C8D98F /* Sources */,
 				965BC676CDCBF5D03F3A9908 /* Products */,
@@ -315,6 +328,7 @@
 				922395E06E3D0C9C5F1EFDAE /* FieldReportApp.swift in Sources */,
 				9BBACDDE856DF63641E7395C /* FieldReportStyle.swift in Sources */,
 				2B28B00F6545F5DC5E110B9A /* FindingEditorView.swift in Sources */,
+				AE0AC59A2101E0108DBF390F /* IdleTimerActivityCoordinator.swift in Sources */,
 				7997292773817EB8E1738264 /* InspectionModels.swift in Sources */,
 				614885F87CAB42B853288B76 /* LocalFileStore.swift in Sources */,
 				33F769E9F33071060A675A2F /* NewFindingView.swift in Sources */,
@@ -340,15 +354,14 @@
 /* Begin XCBuildConfiguration section */
 		0D65D96C40F9621D8DCEDA54 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = BC7C7C8573299E09296BE9FD /* Version.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				INFOPLIST_FILE = Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.automationstudio.fieldreport;
 				PRODUCT_NAME = FieldReport;
@@ -375,15 +388,14 @@
 		};
 		D4D65F29C89A25E6E7258FE2 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = BC7C7C8573299E09296BE9FD /* Version.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				INFOPLIST_FILE = Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.automationstudio.fieldreport;
 				PRODUCT_NAME = FieldReport;
 				SWIFT_VERSION = 6.0;

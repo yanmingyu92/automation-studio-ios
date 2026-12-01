@@ -57,11 +57,15 @@ struct NewFindingView: View {
         )
         modelContext.insert(finding)
         project.findings.append(finding)
+        let oldProjectUpdatedAt = project.updatedAt
         project.updatedAt = .now
         do {
             try modelContext.save()
             dismiss()
         } catch {
+            project.findings.removeAll { $0.id == finding.id }
+            project.updatedAt = oldProjectUpdatedAt
+            modelContext.delete(finding)
             errorMessage = "The finding could not be added. \(error.localizedDescription)"
         }
     }

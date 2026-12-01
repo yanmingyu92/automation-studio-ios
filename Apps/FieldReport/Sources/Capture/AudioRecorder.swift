@@ -38,6 +38,7 @@ final class AudioRecorder: NSObject, ObservableObject {
     private var meterTimer: Timer?
     private var observers: [NSObjectProtocol] = []
     private var isStarting = false
+    private var idleTimerActivity: UUID?
 
     override init() {
         super.init()
@@ -47,6 +48,9 @@ final class AudioRecorder: NSObject, ObservableObject {
     isolated deinit {
         observers.forEach(NotificationCenter.default.removeObserver)
         meterTimer?.invalidate()
+        if let idleTimerActivity {
+            IdleTimerActivityCoordinator.shared.release(idleTimerActivity)
+        }
     }
 
     func start() async {
@@ -82,7 +86,7 @@ final class AudioRecorder: NSObject, ObservableObject {
             audioLevel = 0
             isRecording = true
             // Auto-lock would move the app to the background and end the recording mid-sentence.
-            UIApplication.shared.isIdleTimerDisabled = true
+            idleTimerActivity = IdleTimerActivityCoordinator.shared.acquire()
             startMetering()
         } catch {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -150,7 +154,10 @@ final class AudioRecorder: NSObject, ObservableObject {
     }
 
     private func stopMetering() {
-        UIApplication.shared.isIdleTimerDisabled = false
+        if let idleTimerActivity {
+            self.idleTimerActivity = nil
+            IdleTimerActivityCoordinator.shared.release(idleTimerActivity)
+        }
         meterTimer?.invalidate()
         meterTimer = nil
         audioLevel = 0

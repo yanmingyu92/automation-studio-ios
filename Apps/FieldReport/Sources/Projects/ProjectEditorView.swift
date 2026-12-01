@@ -105,6 +105,7 @@ struct ProjectEditorView: View {
     private func save() {
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanSite = siteAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        var insertedProject: InspectionProject?
         do {
             switch mode {
             case .new:
@@ -120,6 +121,7 @@ struct ProjectEditorView: View {
                     inspectionDate: inspectionDate
                 )
                 modelContext.insert(project)
+                insertedProject = project
                 try modelContext.save()
             case .edit(let project):
                 project.title = cleanTitle
@@ -136,6 +138,9 @@ struct ProjectEditorView: View {
             }
             dismiss()
         } catch {
+            if let insertedProject {
+                modelContext.delete(insertedProject)
+            }
             errorMessage = "The project could not be saved. \(error.localizedDescription)"
         }
     }

@@ -2,6 +2,7 @@ import SwiftUI
 
 extension Color {
     static let fieldInk = Color("FieldInk")
+    static let fieldOnTeal = Color("FieldOnTeal")
     static let fieldTeal = Color("FieldTeal")
     static let fieldAmber = Color("FieldAmber")
     static let fieldCanvas = Color("FieldCanvas")
@@ -56,6 +57,7 @@ struct StatusPill: View {
             .padding(.vertical, 6)
             .foregroundStyle(color)
             .background(color.opacity(0.12), in: Capsule())
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
     }
 }
@@ -65,7 +67,7 @@ struct PrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.headline)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.fieldOnTeal)
             .background(Color.fieldTeal.opacity(configuration.isPressed ? 0.75 : 1), in: RoundedRectangle(cornerRadius: 14))
             .scaleEffect(configuration.isPressed ? 0.985 : 1)
     }

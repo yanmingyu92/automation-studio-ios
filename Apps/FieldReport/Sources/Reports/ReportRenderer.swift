@@ -17,7 +17,8 @@ enum ReportRenderer {
     static func render(_ report: ReportSnapshot) throws -> URL {
         guard !report.title.isEmpty else { throw RenderError.missingTitle }
         let safeTitle = report.title.replacingOccurrences(of: "[^A-Za-z0-9 _-]", with: "", options: .regularExpression)
-        let fileName = (safeTitle.isEmpty ? "Inspection report" : safeTitle) + "-" + String(UUID().uuidString.prefix(8)) + ".pdf"
+        let fileTitle = String(safeTitle.prefix(80))
+        let fileName = (fileTitle.isEmpty ? "Inspection report" : fileTitle) + "-" + String(UUID().uuidString.prefix(8)) + ".pdf"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
         let pageRect = CGRect(x: 0, y: 0, width: 612, height: 792)
         let format = UIGraphicsPDFRendererFormat()
@@ -70,18 +71,32 @@ private final class ReportPageRenderer {
     }
 
     private func drawCover() {
-        let headerRect = CGRect(x: margin, y: cursor, width: contentWidth, height: 118)
-        UIColor(red: 0.075, green: 0.12, blue: 0.16, alpha: 1).setFill()
-        UIBezierPath(roundedRect: headerRect, cornerRadius: 12).fill()
-        drawFixed("FIELDREPORT", at: CGPoint(x: margin + 20, y: cursor + 18), font: .systemFont(ofSize: 10, weight: .bold), color: UIColor(red: 0.4, green: 0.85, blue: 0.76, alpha: 1))
         let titleFont = UIFont.systemFont(ofSize: 25, weight: .bold)
-        let titleRect = CGRect(x: margin + 20, y: cursor + 42, width: contentWidth - 40, height: 56)
-        NSString(string: report.title).draw(in: titleRect, withAttributes: [
-            .font: titleFont,
-            .foregroundColor: UIColor.white,
-            .paragraphStyle: paragraph(lineBreak: .byTruncatingTail)
-        ])
-        cursor += 142
+        let titleLineHeight = ceil(titleFont.lineHeight + 1)
+        let titleVerticalInset: CGFloat = 62 // 42 above the title and 20 below it.
+        var titleLines = report.title.components(separatedBy: .newlines).flatMap { paragraph in
+            paragraph.isEmpty ? [""] : wrappedLines(paragraph, font: titleFont, width: contentWidth - 40)
+        }
+        while !titleLines.isEmpty {
+            let availableHeight = bottomLimit - cursor
+            let maximumLineCount = max(1, Int(floor((availableHeight - titleVerticalInset) / titleLineHeight)))
+            let lineCount = min(titleLines.count, maximumLineCount)
+            let headerHeight = max(118, titleVerticalInset + CGFloat(lineCount) * titleLineHeight)
+            let headerRect = CGRect(x: margin, y: cursor, width: contentWidth, height: headerHeight)
+            UIColor(red: 0.075, green: 0.12, blue: 0.16, alpha: 1).setFill()
+            UIBezierPath(roundedRect: headerRect, cornerRadius: 12).fill()
+            drawFixed("FIELDREPORT", at: CGPoint(x: margin + 20, y: cursor + 18), font: .systemFont(ofSize: 10, weight: .bold), color: UIColor(red: 0.4, green: 0.85, blue: 0.76, alpha: 1))
+            for (index, line) in titleLines.prefix(lineCount).enumerated() {
+                NSString(string: line).draw(at: CGPoint(x: margin + 20, y: cursor + 42 + CGFloat(index) * titleLineHeight), withAttributes: [
+                    .font: titleFont,
+                    .foregroundColor: UIColor.white
+                ])
+            }
+            titleLines.removeFirst(lineCount)
+            cursor += headerHeight
+            if !titleLines.isEmpty { beginPage() }
+        }
+        cursor += 24
 
         let details: [(String, String)] = [
             ("Inspection date", report.inspectionDate.formatted(date: .long, time: .omitted)),

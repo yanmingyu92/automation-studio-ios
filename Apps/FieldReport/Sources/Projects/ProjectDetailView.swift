@@ -23,6 +23,8 @@ struct ProjectDetailView: View {
                         Label("Add", systemImage: "plus")
                     }
                     .buttonStyle(.bordered)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 if project.sortedFindings.isEmpty {
                     VStack(spacing: 14) {
@@ -86,9 +88,14 @@ struct ProjectDetailView: View {
 
     private var projectSummary: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(project.siteAddress, systemImage: "mappin.and.ellipse")
-                .font(.headline)
-                .foregroundStyle(Color.fieldInk)
+            Label {
+                Text(project.siteAddress)
+            } icon: {
+                Image(systemName: "mappin.and.ellipse")
+                    .accessibilityHidden(true)
+            }
+            .font(.headline)
+            .foregroundStyle(Color.fieldInk)
             if !project.customerName.isEmpty {
                 Label(project.customerName, systemImage: "person")
                     .foregroundStyle(.secondary)
@@ -97,6 +104,8 @@ struct ProjectDetailView: View {
                 .foregroundStyle(.secondary)
             Button("Edit project details") { isEditingProject = true }
                 .font(.subheadline.weight(.semibold))
+                .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
@@ -175,6 +184,7 @@ private struct FindingCard: View {
         .padding(18)
         .background(.background, in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(.quaternary))
+        .accessibilityElement(children: .combine)
     }
 
     private func formattedDuration(_ duration: TimeInterval) -> String {

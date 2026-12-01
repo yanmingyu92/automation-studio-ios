@@ -45,6 +45,8 @@ struct ReportExportView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button(action: prepareShare) {

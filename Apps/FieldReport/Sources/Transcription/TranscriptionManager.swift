@@ -119,13 +119,14 @@ final class TranscriptionManager: ObservableObject {
         static let language = "transcription.language"
         static let modelPath = "transcription.modelPath"
         static let modelVariant = "transcription.modelVariant"
+        static let replacedModelPaths = "transcription.replacedModelPaths"
     }
 
     private let defaults = UserDefaults.standard
     private var whisperKit: WhisperKit?
     private var modelFolder: URL?
     private var setupTask: Task<Void, Never>?
-    private var isHoldingIdleTimer = false
+    private var idleTimerActivity: UUID?
     private let setupCancellation = CancellationFlag()
     private let transcriptionCancellation = CancellationFlag()
     private let downloadProgress = DownloadProgressBox()
@@ -134,6 +135,13 @@ final class TranscriptionManager: ObservableObject {
         selectedModel = SpeechModel(rawValue: defaults.string(forKey: Keys.selectedModel) ?? "") ?? .base
         language = TranscriptionLanguage(rawValue: defaults.string(forKey: Keys.language) ?? "") ?? .automatic
         restoreModelLocation()
+        cleanupReplacedModels()
+    }
+
+    isolated deinit {
+        if let idleTimerActivity {
+            IdleTimerActivityCoordinator.shared.release(idleTimerActivity)
+        }
     }
 
     func prepareModel() {
@@ -250,6 +258,7 @@ final class TranscriptionManager: ObservableObject {
     }
 
     private func performModelPreparation() async {
+        cleanupReplacedModels()
         do {
             let folder: URL
             if let existing = downloadedFolderForSelection() {
@@ -272,10 +281,11 @@ final class TranscriptionManager: ObservableObject {
                 )
                 try Task.checkCancellation()
                 if let previous = modelFolder, previous.standardizedFileURL != folder.standardizedFileURL {
-                    // Only one variant is tracked; do not leave the replaced one orphaned on disk.
-                    try? LocalFileStore.removeModel(at: previous)
+                    // Keep replaced paths until deletion succeeds so a failed cleanup can be retried.
+                    trackReplacedModel(previous)
                 }
                 recordModelLocation(folder)
+                cleanupReplacedModels()
             }
 
             guard !setupCancellation.isCancelled else {
@@ -322,12 +332,45 @@ final class TranscriptionManager: ObservableObject {
         defaults.set(selectedModel.rawValue, forKey: Keys.modelVariant)
     }
 
+    private func trackReplacedModel(_ folder: URL) {
+        let path = LocalFileStore.relativeModelPath(for: folder) ?? folder.path
+        var paths = defaults.stringArray(forKey: Keys.replacedModelPaths) ?? []
+        guard !paths.contains(path) else { return }
+        paths.append(path)
+        defaults.set(paths, forKey: Keys.replacedModelPaths)
+    }
+
+    private func cleanupReplacedModels() {
+        let paths = defaults.stringArray(forKey: Keys.replacedModelPaths) ?? []
+        guard !paths.isEmpty else { return }
+        let activePath = modelFolder?.standardizedFileURL.path
+        var failedPaths: [String] = []
+        for path in paths {
+            // Missing files need no further cleanup. An active model is already tracked by modelPath.
+            guard let folder = LocalFileStore.modelURL(storedPath: path),
+                  folder.standardizedFileURL.path != activePath else { continue }
+            do {
+                try LocalFileStore.removeModel(at: folder)
+            } catch {
+                failedPaths.append(path)
+            }
+        }
+        if failedPaths.isEmpty {
+            defaults.removeObject(forKey: Keys.replacedModelPaths)
+        } else {
+            defaults.set(failedPaths, forKey: Keys.replacedModelPaths)
+        }
+    }
+
     private func updateIdleTimer() {
         // Auto-lock suspends the app, which stalls or fails a download, model load, or transcription.
         let shouldHold = setupState.isBusy || isTranscribing
-        guard shouldHold != isHoldingIdleTimer else { return }
-        isHoldingIdleTimer = shouldHold
-        UIApplication.shared.isIdleTimerDisabled = shouldHold
+        if shouldHold, idleTimerActivity == nil {
+            idleTimerActivity = IdleTimerActivityCoordinator.shared.acquire()
+        } else if !shouldHold, let idleTimerActivity {
+            self.idleTimerActivity = nil
+            IdleTimerActivityCoordinator.shared.release(idleTimerActivity)
+        }
     }
 
     private func restoreModelLocation() {

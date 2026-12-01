@@ -172,6 +172,8 @@ struct ProjectListView: View {
                 }
             }
         } catch {
+            // Restore the project and its cascade-deleted findings and photos so a later save cannot delete them.
+            modelContext.rollback()
             errorMessage = "The project could not be deleted. \(error.localizedDescription)"
         }
         projectToDelete = nil
@@ -198,10 +200,15 @@ private struct ProjectCard: View {
                     .font(.title3.bold())
                     .foregroundStyle(Color.fieldInk)
                 if !project.siteAddress.isEmpty {
-                    Label(project.siteAddress, systemImage: "mappin")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                    Label {
+                        Text(project.siteAddress)
+                    } icon: {
+                        Image(systemName: "mappin")
+                            .accessibilityHidden(true)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
                 }
                 if !project.customerName.isEmpty {
                     Text(project.customerName)
@@ -227,5 +234,6 @@ private struct ProjectCard: View {
         .padding(18)
         .background(.background, in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(.quaternary))
+        .accessibilityElement(children: .combine)
     }
 }
