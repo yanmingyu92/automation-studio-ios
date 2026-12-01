@@ -13,27 +13,30 @@ struct GeneratorRequest: Codable, Sendable, Hashable {
 }
 
 enum PuzzleGenerator {
-    static let supportedSizes = 5...9
+    enum GenerationError: LocalizedError {
+        case unsupportedSize
+        case constraintsUnsatisfied
 
-    static func generate(_ request: GeneratorRequest, random: inout SeededRandom) -> Puzzle {
-        let size = min(max(request.size, supportedSizes.lowerBound), supportedSizes.upperBound)
-        var fallback: Puzzle?
-        var fallbackDistance = Int.max
-        var attempt = 0
-        while true {
-            attempt += 1
-            // After many misses, relax the stone rule so generation always terminates quickly.
-            let policy: StonePolicy = (request.stones == .none && attempt > 600) ? .allowed : request.stones
-            guard let candidate = attemptPuzzle(size: size, policy: policy, random: &random) else { continue }
-            guard let wanted = request.difficulty else { return candidate }
-            if candidate.difficulty == wanted { return candidate }
-            let distance = abs(candidate.difficulty.rawValue - wanted.rawValue)
-            if distance < fallbackDistance {
-                fallbackDistance = distance
-                fallback = candidate
+        var errorDescription: String? {
+            switch self {
+            case .unsupportedSize:
+                "This garden size is not supported."
+            case .constraintsUnsatisfied:
+                "No puzzle matching the requested size, difficulty and stone setting was found in this generation sequence. Try again to continue deterministically; no settings will be substituted."
             }
-            if attempt >= 240, let fallback { return fallback }
         }
+    }
+
+    static let supportedSizes = 5...9
+    private static let maximumAttempts = 1_200
+
+    static func generate(_ request: GeneratorRequest, random: inout SeededRandom) throws -> Puzzle {
+        guard supportedSizes.contains(request.size) else { throw GenerationError.unsupportedSize }
+        for _ in 0..<maximumAttempts {
+            guard let candidate = attemptPuzzle(size: request.size, policy: request.stones, random: &random) else { continue }
+            if candidate.satisfies(request) { return candidate }
+        }
+        throw GenerationError.constraintsUnsatisfied
     }
 
     private static func attemptPuzzle(size: Int, policy: StonePolicy, random: inout SeededRandom) -> Puzzle? {

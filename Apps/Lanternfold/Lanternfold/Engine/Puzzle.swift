@@ -39,4 +39,14 @@ struct Puzzle: Codable, Sendable, Equatable {
     var solutionCells: Set<Int> {
         Set(solution.enumerated().map { $0.offset * size + $0.element })
     }
+
+    func satisfies(_ request: GeneratorRequest) -> Bool {
+        guard size == request.size else { return false }
+        if let difficulty = request.difficulty, self.difficulty != difficulty { return false }
+        switch request.stones {
+        case .none: return stones.isEmpty
+        case .allowed: return true
+        case .required: return !stones.isEmpty
+        }
+    }
 }

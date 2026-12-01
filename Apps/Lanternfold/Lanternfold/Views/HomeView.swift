@@ -176,6 +176,7 @@ struct HomeView: View {
                 Label(streak == 0 ? "Start a streak today" : (streak == 1 ? "1-day streak" : "\(streak)-day streak"), systemImage: "flame.fill")
                     .font(.headline)
                     .foregroundStyle(streak == 0 ? Palette.ink : Color.accentColor)
+                    .accessibilityLabel("Daily streak: \(streak) \(streak == 1 ? "day" : "days"). Longest: \(summary.longestStreak).")
                 HStack(spacing: 0) {
                     ForEach(0..<7, id: \.self) { index in
                         let day = today.adding(days: index - 6)
@@ -197,13 +198,13 @@ struct HomeView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(index == 6 ? "Today, \(day.displayText)" : day.displayText)
+                        .accessibilityValue(isLit ? "Garden solved on its day" : "Garden not solved on its day")
                     }
                 }
-                .accessibilityHidden(true)
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Daily streak: \(streak) \(streak == 1 ? "day" : "days"). Longest: \(summary.longestStreak).")
     }
 
     private func modeCard(title: String, systemImage: String, detail: String, tint: Color, action: @escaping () -> Void) -> some View {

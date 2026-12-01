@@ -12,7 +12,12 @@ struct GameView: View {
     @AppStorage(SettingKey.showTimer) private var showTimer = true
     @State private var session: GameSession?
     @State private var failure: String?
+    @State private var canRetryFailure = true
+    @State private var generationBatch = 0
+    @State private var saveFailure: String?
     @State private var confirmingClear = false
+    @State private var isPanningBoard = false
+    @ScaledMetric(relativeTo: .body) private var minimumCellSide = 44.0
     @State private var solvedAt: Date?
     @State private var reminderNote: String?
     @Query private var records: [PuzzleRecord]
@@ -30,9 +35,11 @@ struct GameView: View {
                 } description: {
                     Text(failure)
                 } actions: {
-                    Button("Try again") {
-                        self.failure = nil
-                        Task { await load() }
+                    if canRetryFailure {
+                        Button("Try again") {
+                            self.failure = nil
+                            Task { await load() }
+                        }
                     }
                 }
             } else {
@@ -58,7 +65,7 @@ struct GameView: View {
                 if !navigator.showingRules && !navigator.showingPaywall { session?.resume() }
             } else {
                 session?.pause()
-                try? context.save()
+                saveProgress()
             }
         }
         .onChange(of: navigator.showingRules || navigator.showingPaywall) { _, showing in
@@ -66,7 +73,7 @@ struct GameView: View {
         }
         .onDisappear {
             session?.pause()
-            try? context.save()
+            saveProgress()
         }
     }
 
@@ -79,16 +86,20 @@ struct GameView: View {
         var descriptor = FetchDescriptor<PuzzleRecord>(predicate: #Predicate { $0.key == key })
         descriptor.fetchLimit = 1
         do {
+            var corruptRecord: PuzzleRecord?
             if let existing = try context.fetch(descriptor).first {
                 if let restored = GameSession(source: source, record: existing) {
                     start(restored)
                     return
                 }
-                context.delete(existing)
+                corruptRecord = existing
             }
-            let puzzle = await PuzzleFactory.make(source)
+            let puzzle = try await PuzzleFactory.make(source, batch: generationBatch)
             guard !Task.isCancelled else { return }
             let record = try PuzzleRecord(source: source, puzzle: puzzle)
+            if let corruptRecord {
+                context.delete(corruptRecord)
+            }
             context.insert(record)
             try context.save()
             guard let fresh = GameSession(source: source, record: record) else {
@@ -97,16 +108,39 @@ struct GameView: View {
             }
             start(fresh)
         } catch {
+            guard !Task.isCancelled else { return }
+            if let generationError = error as? PuzzleGenerator.GenerationError {
+                switch generationError {
+                case .unsupportedSize:
+                    canRetryFailure = false
+                case .constraintsUnsatisfied:
+                    generationBatch += 1
+                    canRetryFailure = true
+                }
+            } else {
+                canRetryFailure = true
+            }
             failure = error.localizedDescription
         }
     }
 
     private func start(_ session: GameSession) {
-        let context = context
-        session.onPersist = { try? context.save() }
+        session.onPersist = { saveProgress() }
         self.session = session
         if !navigator.showingRules && !navigator.showingPaywall {
             session.resume()
+        }
+    }
+
+    @discardableResult
+    private func saveProgress() -> Bool {
+        do {
+            try context.save()
+            saveFailure = nil
+            return true
+        } catch {
+            saveFailure = error.localizedDescription
+            return false
         }
     }
 
@@ -114,21 +148,24 @@ struct GameView: View {
 
     private func play(_ session: GameSession) -> some View {
         GeometryReader { screen in
-            playContent(session, boardLimit: max(240, min(720, screen.size.height - 230)))
+            let boardLimit = max(240, min(720, screen.size.height - 230, screen.size.width - 32))
+            playContent(session, boardLimit: boardLimit)
         }
     }
 
     private func playContent(_ session: GameSession, boardLimit: CGFloat) -> some View {
-        ScrollView {
+        let boardSide = max(boardLimit, CGFloat(session.puzzle.size) * minimumCellSide)
+        let needsPanning = boardSide > boardLimit + 1
+        return ScrollView {
             VStack(spacing: 14) {
+                if let saveFailure {
+                    saveErrorCard(saveFailure)
+                }
                 statusRow(session)
-                BoardView(session: session)
-                    .frame(maxWidth: boardLimit)
-                    .overlay {
-                        if let solvedAt, !reduceMotion {
-                            Fireflies(start: solvedAt)
-                        }
-                    }
+                board(session, side: boardSide, viewport: boardLimit, needsPanning: needsPanning)
+                if needsPanning {
+                    panningControl
+                }
                 if session.isComplete {
                     solvedCard(session)
                         .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
@@ -146,12 +183,71 @@ struct GameView: View {
         .onChange(of: session.isComplete) { _, done in
             guard done else { return }
             solvedAt = .now
-            try? context.save()
-            afterSolve(session)
+            if saveProgress() {
+                afterSolve(session)
+            }
         }
         .confirmationDialog("Clear every mark and lantern?", isPresented: $confirmingClear, titleVisibility: .visible) {
             Button("Clear the garden", role: .destructive) { session.clearBoard() }
             Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    private func board(_ session: GameSession, side: CGFloat, viewport: CGFloat, needsPanning: Bool) -> some View {
+        Group {
+            if needsPanning {
+                ScrollView([.horizontal, .vertical]) {
+                    BoardView(session: session, interactive: !isPanningBoard)
+                        .frame(width: side, height: side)
+                }
+                .frame(width: viewport, height: viewport)
+                .scrollDisabled(!isPanningBoard)
+                .scrollIndicators(.visible)
+            } else {
+                BoardView(session: session)
+                    .frame(maxWidth: viewport)
+            }
+        }
+        .overlay {
+            if let solvedAt, !reduceMotion {
+                Fireflies(start: solvedAt)
+            }
+        }
+    }
+
+    private var panningControl: some View {
+        VStack(spacing: 8) {
+            Text("The garden is enlarged for easier tapping and larger clue numbers. Use pan mode to reach every cell without changing your marks.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(isPanningBoard ? "Resume playing" : "Pan board", systemImage: isPanningBoard ? "hand.tap" : "hand.draw") {
+                isPanningBoard.toggle()
+            }
+            .buttonStyle(.bordered)
+        }
+        .frame(maxWidth: 720)
+    }
+
+    private func saveErrorCard(_ message: String) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Progress not saved", systemImage: "exclamationmark.triangle.fill")
+                    .font(.headline)
+                    .foregroundStyle(Palette.conflict)
+                Text("Your latest progress has not been saved. Keep this garden open and retry. \(message)")
+                    .font(.subheadline)
+                Button("Retry saving") {
+                    if saveProgress() {
+                        AccessibilityNotification.Announcement("Progress saved.").post()
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .frame(maxWidth: 720)
+        .onAppear {
+            AccessibilityNotification.Announcement("Progress not saved. Retry saving.").post()
         }
     }
 

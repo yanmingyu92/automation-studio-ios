@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RulesView: View {
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(SettingKey.lanternFirst) private var lanternFirst = false
     @State private var example = RulesView.makeExample()
 
     private let rules: [(icon: String, text: String)] = [
@@ -41,7 +42,12 @@ struct RulesView: View {
                     Text("Controls")
                         .font(.title3.bold())
                         .accessibilityAddTraits(.isHeader)
-                    Label("Tap a cell to mark it empty, tap again for a lantern, and once more to clear it.", systemImage: "hand.tap")
+                    Label(
+                        lanternFirst
+                            ? "Tap a cell to place a lantern, tap again to mark it empty, and once more to clear it."
+                            : "Tap a cell to mark it empty, tap again for a lantern, and once more to clear it.",
+                        systemImage: "hand.tap"
+                    )
                     Label("Drag across cells to mark several as empty.", systemImage: "hand.draw")
                     Label("Stuck? A hint explains the next logical step instead of just revealing it.", systemImage: "sparkles")
 
@@ -63,6 +69,8 @@ struct RulesView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
             }
         }
@@ -73,8 +81,8 @@ struct RulesView: View {
     private static func makeExample() -> GameSession? {
         let source = PuzzleSource.endless(id: "rules", request: GeneratorRequest(size: 5, difficulty: .easy, stones: .required))
         var random = SeededRandom(text: "lanternfold-rules-1")
-        let puzzle = PuzzleGenerator.generate(source.request, random: &random)
-        guard let record = try? PuzzleRecord(source: source, puzzle: puzzle),
+        guard let puzzle = try? PuzzleGenerator.generate(source.request, random: &random),
+              let record = try? PuzzleRecord(source: source, puzzle: puzzle),
               let session = GameSession(source: source, record: record) else { return nil }
         for cell in puzzle.solutionCells.sorted() {
             session.set(cell, to: .lantern)

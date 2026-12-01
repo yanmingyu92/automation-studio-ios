@@ -191,13 +191,14 @@ enum PuzzleSource: Sendable, Hashable {
 }
 
 enum PuzzleFactory {
-    /// Builds the puzzle for a source off the main actor. The same source always yields the same puzzle.
-    static func make(_ source: PuzzleSource) async -> Puzzle {
-        let seed = source.seedText
+    /// Builds off the main actor. A source and batch always yield the same puzzle; later batches
+    /// provide deterministic recovery without changing the original seed for existing puzzles.
+    static func make(_ source: PuzzleSource, batch: Int = 0) async throws -> Puzzle {
+        let seed = batch == 0 ? source.seedText : "\(source.seedText)-continuation-\(batch)"
         let request = source.request
-        return await Task.detached(priority: .userInitiated) {
+        return try await Task.detached(priority: .userInitiated) {
             var random = SeededRandom(text: seed)
-            return PuzzleGenerator.generate(request, random: &random)
+            return try PuzzleGenerator.generate(request, random: &random)
         }.value
     }
 }
