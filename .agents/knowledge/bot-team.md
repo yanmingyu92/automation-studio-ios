@@ -8,7 +8,7 @@ Seven Orca bots run this workspace unattended on the owner's Mac. Each bot is on
 | --- | --- | --- | --- |
 | Studio PM | Claude Code | Priorities, the issue backlog, acceptance criteria, dispatch | Edits code; decides prices or products |
 | Studio Growth | Claude Code | Market data, ASO, `Release/metadata`, `Release/screenshots` plans | Touches App Store Connect; posts anywhere; contacts users |
-| Studio Design | Claude Code | Experience and purchase-path audits of the running app, `type:polish` issues | Edits code; decides prices, products, or the free tier; proposes pressure tactics |
+| Studio Design | Claude Code | Experience and purchase-path audits of the running app, `type:polish` issues, `type:bug` for what it sees fail | Edits code; decides prices, products, or the free tier; proposes pressure tactics |
 | Studio Dev | Claude Code | Implementation in a worker worktree, pull requests | Records `review` or `qa`; pushes to `main` |
 | Studio Reviewer | Codex | Adversarial review, the `review` status | Edits source; merges |
 | Studio QA | Claude Code | `local-ci`, real-flow verification, the `qa` status, device evidence | Edits source; records unobserved evidence |
