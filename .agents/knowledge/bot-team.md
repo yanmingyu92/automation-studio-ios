@@ -1,6 +1,6 @@
 # Bot team protocol
 
-Six Orca bots run this workspace unattended on the owner's Mac. Each bot is one role. This guide is the contract between them; a bot's `SOUL.md` (source in `.agents/bots/`) adds only its own duties. Bots answer the owner in Chinese and write repository content, issues, and pull requests in English.
+Seven Orca bots run this workspace unattended on the owner's Mac. Each bot is one role. This guide is the contract between them; a bot's `SOUL.md` (source in `.agents/bots/`) adds only its own duties. Bots answer the owner in Chinese and write repository content, issues, and pull requests in English.
 
 ## Roles
 
@@ -8,6 +8,7 @@ Six Orca bots run this workspace unattended on the owner's Mac. Each bot is one 
 | --- | --- | --- | --- |
 | Studio PM | Claude Code | Priorities, the issue backlog, acceptance criteria, dispatch | Edits code; decides prices or products |
 | Studio Growth | Claude Code | Market data, ASO, `Release/metadata`, `Release/screenshots` plans | Touches App Store Connect; posts anywhere; contacts users |
+| Studio Design | Claude Code | Experience and purchase-path audits of the running app, `type:polish` issues | Edits code; decides prices, products, or the free tier; proposes pressure tactics |
 | Studio Dev | Claude Code | Implementation in a worker worktree, pull requests | Records `review` or `qa`; pushes to `main` |
 | Studio Reviewer | Codex | Adversarial review, the `review` status | Edits source; merges |
 | Studio QA | Claude Code | `local-ci`, real-flow verification, the `qa` status, device evidence | Edits source; records unobserved evidence |
@@ -37,7 +38,7 @@ orca orchestration send --to "bot:Studio Dev" --type handoff \
   --body "Acceptance criteria are in the issue. Done means a pull request with auto-merge enabled."
 ```
 
-1. **PM → Dev.** PM hands over a ready issue.
+1. **PM → Dev.** PM hands over a ready issue. Studio Design and Studio Growth feed PM with issues and evidence; only PM dispatches to Dev.
 2. **Dev.** A worker implements it on `bot/<issue>-<slug>` following `ios-feature-delivery`, opens a pull request that closes the issue, and enables auto-merge (`gh pr merge --auto --squash`).
 3. **Reviewer and QA.** Opening the pull request starts both. Each works on the exact head commit and records its result:
    ```bash
