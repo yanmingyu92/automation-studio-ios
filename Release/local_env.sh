@@ -1,0 +1,67 @@
+#!/bin/bash
+# Shared environment for the local release channel. Source this file; do not execute it.
+# Nothing here is a secret: identifiers come from the login Keychain or the caller's
+# environment, and the App Store Connect key stays in its file outside the repository.
+
+RELEASE_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+
+if [[ -d /opt/homebrew/opt/ruby/bin ]]; then
+    PATH="/opt/homebrew/opt/ruby/bin:$PATH"
+fi
+export PATH
+export BUNDLE_PATH="${BUNDLE_PATH:-$HOME/.bundle/automation-studio-ios}"
+export FASTLANE_OPT_OUT_USAGE=1
+export FASTLANE_SKIP_UPDATE_CHECK=1
+export FASTLANE_HIDE_CHANGELOG=1
+
+keychain_value() {
+    security find-generic-password -a "$USER" -s "$1" -w 2>/dev/null || true
+}
+
+# Resolve the pinned XcodeGen: the workspace copy when present, else the verified download.
+resolve_xcodegen() {
+    if [[ -n "${XCODEGEN_PATH:-}" && -x "$XCODEGEN_PATH" ]]; then
+        return
+    fi
+    if [[ -x "$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen" ]]; then
+        XCODEGEN_PATH="$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen"
+    else
+        XCODEGEN_PATH=$("$RELEASE_ROOT/Release/install_xcodegen.sh")
+    fi
+    export XCODEGEN_PATH
+}
+
+# Load App Store Connect credentials for lanes that talk to Apple.
+load_release_credentials() {
+    export RELEASE_SIGNING=automatic
+    if [[ -z "${APP_STORE_CONNECT_API_KEY_PATH:-}" ]]; then
+        local keys=("$HOME"/.appstoreconnect/private_keys/AuthKey_*.p8)
+        if [[ ${#keys[@]} -ne 1 || ! -f "${keys[0]}" ]]; then
+            echo "Expected exactly one AuthKey_*.p8 in ~/.appstoreconnect/private_keys, or set APP_STORE_CONNECT_API_KEY_PATH." >&2
+            return 78
+        fi
+        export APP_STORE_CONNECT_API_KEY_PATH="${keys[0]}"
+    fi
+    if [[ -z "${APP_STORE_CONNECT_API_KEY_ID:-}" ]]; then
+        local name
+        name=$(basename "$APP_STORE_CONNECT_API_KEY_PATH" .p8)
+        export APP_STORE_CONNECT_API_KEY_ID="${name#AuthKey_}"
+    fi
+    if [[ -z "${APP_STORE_CONNECT_API_ISSUER_ID:-}" ]]; then
+        APP_STORE_CONNECT_API_ISSUER_ID=$(keychain_value automation-studio-asc-issuer-id)
+        export APP_STORE_CONNECT_API_ISSUER_ID
+    fi
+    if [[ -z "${DEVELOPMENT_TEAM:-}" ]]; then
+        DEVELOPMENT_TEAM=$(keychain_value automation-studio-development-team)
+        export DEVELOPMENT_TEAM
+    fi
+    local missing=()
+    [[ -n "$APP_STORE_CONNECT_API_ISSUER_ID" ]] || missing+=("automation-studio-asc-issuer-id")
+    [[ -n "$DEVELOPMENT_TEAM" ]] || missing+=("automation-studio-development-team")
+    if [[ ${#missing[@]} -gt 0 ]]; then
+        echo "Missing Keychain items: ${missing[*]}" >&2
+        echo "The account holder adds each one once with:" >&2
+        echo "  security add-generic-password -a \"\$USER\" -s <item-name> -w" >&2
+        return 78
+    fi
+}

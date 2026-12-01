@@ -103,6 +103,34 @@ bundle exec fastlane ios versions
 bundle exec fastlane ios validate app:FieldReport
 ```
 
+## Local release channel
+
+This is the active channel. The owner authorized the release role to upload, submit, and release from the owner's Mac without a per-release approval, within the gates below. The GitHub `iOS Release` workflow and its Match setup remain documented here but are not configured.
+
+`Release/local_release.sh` is the only entry point. It wraps the same Fastlane lanes, so readiness, static validation, the clean-tree rule, and the explicit build number all still apply.
+
+```bash
+Release/local_release.sh readiness Lanternfold     # exit 0 only when ready
+Release/local_release.sh archive Lanternfold       # signed IPA, no upload
+Release/local_release.sh metadata Lanternfold      # reviewed listing text and screenshots
+Release/local_release.sh beta Lanternfold          # TestFlight upload, then tag
+Release/local_release.sh status Lanternfold        # processing and review state
+Release/local_release.sh submit Lanternfold 7      # review submission for build 7
+```
+
+- **Checkout.** `archive`, `metadata`, `beta`, and `submit` refuse to run unless the tree is clean and `HEAD` is the current `origin/main`. Use a dedicated worktree; never discard someone's changes to satisfy this.
+- **Credentials.** The App Store Connect key is the single `AuthKey_<id>.p8` in `~/.appstoreconnect/private_keys`. The issuer ID and team ID are login-Keychain items `automation-studio-asc-issuer-id` and `automation-studio-development-team`, added once by the account holder with `security add-generic-password -a "$USER" -s <item> -w`. None of these enter the repository, an issue, or a log.
+- **Signing.** `RELEASE_SIGNING=automatic` uses Xcode cloud-managed signing with the account signed in on this Mac and `-allowProvisioningUpdates`. Match is not used. The channel never registers devices and never creates or revokes certificates by hand.
+- **Build numbers.** `beta` computes the next build from TestFlight, uses it for that build only, restores `Version.xcconfig`, and pushes the tag `<App>/<marketing>-<build>`. `DerivedData/Exports/<App>/release-metadata.json` records the commit and build.
+- **Public release.** `submit` passes `release_after_approval:true` unless `RELEASE_AFTER_APPROVAL=false` is set. Apple approval is external; `status` reports it and never assumes it.
+- **Toolchain.** Homebrew Ruby and a bundle under `~/.bundle/automation-studio-ios`; `Release/local_env.sh` sets both and opts out of Fastlane usage reporting.
+
+### Merge gate without hosted CI
+
+Hosted runners do not start for this account, so the `iOS CI` workflow cannot gate merges. `Release/ci_local.sh` runs the same steps locally: version checks, static validation, project regeneration with a staleness check, and an unsigned simulator Release build per app. With `--post-status` it records the `local-ci` commit status.
+
+`main` is protected: changes arrive by pull request, and the head commit needs passing `local-ci`, `review`, and `qa` statuses, recorded with `Release/set_status.sh` by the role that did the work. Each status describes one commit and does not carry over to a later push. Every role acts under the owner's GitHub identity, so this separation is a team rule that GitHub cannot enforce; see `.agents/knowledge/bot-team.md`.
+
 ## Normal release process
 
 ### 1. Integrate and check
@@ -168,4 +196,4 @@ This uses the existing App Store Connect build and does not upload another binar
 
 ## Update policy
 
-Pin and review updates to Fastlane, Ruby, XcodeGen, runner images, Xcode, and GitHub Actions. Re-run static checks and all four simulator Release builds after updates. Do not auto-update dependencies during a release. No workflow creates in-app products, distributes to testers, contacts users, spends money, or publishes support pages automatically.
+Pin and review updates to Fastlane, Ruby, XcodeGen, runner images, Xcode, and GitHub Actions. Re-run static checks and all four simulator Release builds after updates. Do not auto-update dependencies during a release. No workflow or release command creates in-app products, changes prices, distributes to testers, contacts users, spends money, or answers App Review.

@@ -48,7 +48,21 @@ def required_environment(name)
 end
 
 
+def local_signing?
+  ENV["RELEASE_SIGNING"].to_s == "automatic"
+end
+
+
 def connect_api_key
+  key_path = ENV["APP_STORE_CONNECT_API_KEY_PATH"].to_s
+  unless key_path.empty?
+    UI.user_error!("App Store Connect key file not found: #{key_path}") unless File.file?(key_path)
+    return app_store_connect_api_key(
+      key_id: required_environment("APP_STORE_CONNECT_API_KEY_ID"),
+      issuer_id: required_environment("APP_STORE_CONNECT_API_ISSUER_ID"),
+      key_filepath: key_path
+    )
+  end
   app_store_connect_api_key(
     key_id: required_environment("APP_STORE_CONNECT_API_KEY_ID"),
     issuer_id: required_environment("APP_STORE_CONNECT_API_ISSUER_ID"),
@@ -59,6 +73,8 @@ end
 
 
 def prepare_signing(app, api_key)
+  # Local channel: Xcode cloud-managed signing with the account signed in on this Mac.
+  return required_environment("DEVELOPMENT_TEAM") if local_signing?
   required_environment("MATCH_GIT_URL")
   required_environment("MATCH_PASSWORD")
   team_id = required_environment("DEVELOPMENT_TEAM")
@@ -94,6 +110,18 @@ def build_release(app, build_number, api_key)
     ROOT, "DerivedData", "Archives",
     "#{app['name']}-#{version['marketing_version']}-#{build_number}.xcarchive"
   )
+  export_options = {uploadSymbols: true, manageAppVersionAndBuildNumber: false}
+  xcargs = "CURRENT_PROJECT_VERSION=#{build_number} DEVELOPMENT_TEAM=#{team_id}"
+  export_xcargs = nil
+  if local_signing?
+    export_options[:signingStyle] = "automatic"
+    export_options[:teamID] = team_id
+    xcargs += " -allowProvisioningUpdates"
+    export_xcargs = "-allowProvisioningUpdates"
+  else
+    export_options[:signingStyle] = "manual"
+    export_options[:provisioningProfiles] = lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING]
+  end
   ipa = build_app(
     project: project,
     scheme: app["scheme"],
@@ -105,15 +133,11 @@ def build_release(app, build_number, api_key)
     output_name: "#{app['name']}-#{version['marketing_version']}-#{build_number}.ipa",
     export_method: "app-store",
     export_team_id: team_id,
-    export_options: {
-      signingStyle: "manual",
-      provisioningProfiles: lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING],
-      uploadSymbols: true,
-      manageAppVersionAndBuildNumber: false
-    },
+    export_options: export_options,
+    export_xcargs: export_xcargs,
     include_symbols: true,
     clean: false,
-    xcargs: "CURRENT_PROJECT_VERSION=#{build_number} DEVELOPMENT_TEAM=#{team_id}",
+    xcargs: xcargs,
     result_bundle: true,
     result_bundle_path: File.join(output_directory, "#{app['name']}-#{build_number}.xcresult")
   )
@@ -234,5 +258,46 @@ platform :ios do
       automatic_release: [true, "true"].include?(options[:release_after_approval]),
       force: true
     )
+  end
+
+  desc "Push reviewed store metadata and screenshots without submitting for review"
+  lane :metadata do |options|
+    app = release_app(options)
+    UI.user_error!("The release working tree must be clean") unless sh("git", "status", "--porcelain").empty?
+    validate_app(app)
+    metadata_path = File.join(ROOT, "Release", "metadata", app["name"])
+    screenshots_path = File.join(ROOT, "Release", "screenshots", app["name"])
+    UI.user_error!("Missing reviewed metadata: #{metadata_path}") unless File.directory?(metadata_path)
+    has_screenshots = File.directory?(screenshots_path)
+    deliver(
+      api_key: connect_api_key,
+      app_identifier: app["bundle_id"],
+      app_version: version_data(app)["marketing_version"],
+      metadata_path: metadata_path,
+      screenshots_path: has_screenshots ? screenshots_path : nil,
+      skip_screenshots: !has_screenshots,
+      overwrite_screenshots: has_screenshots,
+      skip_binary_upload: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+
+  desc "Report build processing and App Store review state; changes nothing"
+  lane :review_status do |options|
+    app = release_app(options)
+    connect_api_key
+    remote = Spaceship::ConnectAPI::App.find(app["bundle_id"])
+    UI.user_error!("No App Store Connect app for #{app['bundle_id']}") unless remote
+    versions = remote.get_app_store_versions(limit: 5).map do |version|
+      state = version.respond_to?(:app_version_state) ? version.app_version_state : nil
+      {version: version.version_string, platform: version.platform, state: state || version.app_store_state}
+    end
+    builds = remote.get_builds(limit: 5, sort: "-uploadedDate").map do |build|
+      {build_number: build.version, processing_state: build.processing_state, uploaded: build.uploaded_date.to_s}
+    end
+    report = {app: app["name"], bundle_id: app["bundle_id"], versions: versions, builds: builds}
+    puts("REVIEW_STATUS_JSON=" + JSON.generate(report))
   end
 end
