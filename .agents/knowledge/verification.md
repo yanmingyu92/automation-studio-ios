@@ -70,7 +70,7 @@ Use `bundle exec fastlane ios archive app:<App>` for an authorized signed local 
 
 ## Apple-exported Skills
 
-The project includes Skills exported from the installed Xcode under `.agents/skills`. They contain authoritative Apple references for SwiftUI, App Intents, device interaction, performance, security, documents, resizability, and tests. After an Xcode update, export to a temporary directory under `DerivedData`, inspect differences, and deliberately update project copies rather than blindly replacing local adaptations.
+Skills exported from the installed Xcode live under `.agents/skills` in the owner's checkout. They are Apple's text and are git-ignored rather than redistributed, so a fresh clone or worktree does not contain them; on the owner's Mac they are also linked into the user-level skill directories so every worktree can load them. They contain authoritative Apple references for SwiftUI, App Intents, device interaction, performance, security, documents, resizability, and tests. After an Xcode update, export to a temporary directory under `DerivedData`, inspect differences, and deliberately update project copies rather than blindly replacing local adaptations.
 
 Example export:
 
