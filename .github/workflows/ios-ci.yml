@@ -1,0 +1,74 @@
+name: iOS CI
+
+on:
+  pull_request:
+    paths:
+      - "Apps/**"
+      - "Release/**"
+      - "fastlane/**"
+      - "Gemfile*"
+      - ".github/workflows/ios-*.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Apps/**"
+      - "Release/**"
+      - "fastlane/**"
+      - "Gemfile*"
+      - ".github/workflows/ios-*.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ruby/setup-ruby@v1.338.0
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - name: Select Xcode
+        run: sudo xcode-select --switch /Applications/Xcode_26.6.app
+      - name: Install pinned XcodeGen
+        run: |
+          echo "XCODEGEN_PATH=$(Release/install_xcodegen.sh)" >> "$GITHUB_ENV"
+      - name: Check independent versions
+        run: python3 Release/version.py all check
+      - name: Run static release validation
+        run: python3 Release/validate_release.py --require-xcode
+      - name: Load Fastlane configuration
+        run: bundle exec fastlane ios versions
+
+  build:
+    needs: static
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [FieldReport, BarbellLedger, DocKeeper, Lanternfold]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Select Xcode
+        run: sudo xcode-select --switch /Applications/Xcode_26.6.app
+      - name: Install pinned XcodeGen
+        run: |
+          echo "XCODEGEN_PATH=$(Release/install_xcodegen.sh)" >> "$GITHUB_ENV"
+      - name: Generate project
+        working-directory: Apps/${{ matrix.app }}
+        run: |
+          "$XCODEGEN_PATH" generate
+      - name: Verify generated project is current
+        run: git diff --exit-code -- "Apps/${{ matrix.app }}/${{ matrix.app }}.xcodeproj/project.pbxproj"
+      - name: Build Release for simulator
+        run: |
+          xcodebuild \
+            -project "Apps/${{ matrix.app }}/${{ matrix.app }}.xcodeproj" \
+            -scheme "${{ matrix.app }}" \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "DerivedData/CI/${{ matrix.app }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            build

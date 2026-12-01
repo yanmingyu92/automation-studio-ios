@@ -10,6 +10,8 @@ Growth/.cache/
 *.mobileprovision
 __pycache__/
 *.pyc
+.bundle/
+fastlane/report.xml
 Release/Web/
 Extensions/
 Tools/
@@ -19,3 +21,15 @@ Growth/cdisc_issue_workbench.py
 Growth/find_extension_issues.py
 Growth/recover_extensions.py
 Growth/test_cdisc_issue_workbench.py
+# Apple-authored Skills exported from Xcode: keep local, do not redistribute.
+# Re-create with `xcrun agent skills export` (see .agents/knowledge/verification.md).
+.agents/skills/app-intents-specialist/
+.agents/skills/app-intents-whats-new-27/
+.agents/skills/app-resizability/
+.agents/skills/audit-xcode-security-settings/
+.agents/skills/building-document-based-swiftui-applications/
+.agents/skills/device-interaction/
+.agents/skills/modernize-tests/
+.agents/skills/swiftui-specialist/
+.agents/skills/swiftui-whats-new-27/
+.agents/skills/xctrace/

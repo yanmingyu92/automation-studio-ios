@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "apps": {
+    "FieldReport": {
+      "checks": {
+        "app_store_connect_app": {"verified": false, "verified_at": null, "evidence": ""},
+        "agreements_tax_banking": {"verified": false, "verified_at": null, "evidence": ""},
+        "support_privacy_live": {"verified": false, "verified_at": null, "evidence": ""},
+        "in_app_products": {"verified": false, "verified_at": null, "evidence": ""},
+        "store_metadata": {"verified": false, "verified_at": null, "evidence": ""},
+        "physical_report_flow": {"verified": false, "verified_at": null, "evidence": ""},
+        "whisper_transcription": {"verified": false, "verified_at": null, "evidence": ""},
+        "share_accounting": {"verified": false, "verified_at": null, "evidence": ""},
+        "storekit_sandbox": {"verified": false, "verified_at": null, "evidence": ""},
+        "screenshots": {"verified": false, "verified_at": null, "evidence": ""}
+      }
+    },
+    "BarbellLedger": {
+      "checks": {
+        "app_store_connect_app": {"verified": false, "verified_at": null, "evidence": ""},
+        "agreements_tax_banking": {"verified": false, "verified_at": null, "evidence": ""},
+        "support_privacy_live": {"verified": false, "verified_at": null, "evidence": ""},
+        "in_app_products": {"verified": false, "verified_at": null, "evidence": ""},
+        "store_metadata": {"verified": false, "verified_at": null, "evidence": ""},
+        "fitnotes_import": {"verified": false, "verified_at": null, "evidence": ""},
+        "physical_workout_flow": {"verified": false, "verified_at": null, "evidence": ""},
+        "training_brief": {"verified": false, "verified_at": null, "evidence": ""},
+        "storekit_sandbox": {"verified": false, "verified_at": null, "evidence": ""},
+        "screenshots": {"verified": false, "verified_at": null, "evidence": ""}
+      }
+    },
+    "DocKeeper": {
+      "checks": {
+        "app_store_connect_app": {"verified": false, "verified_at": null, "evidence": ""},
+        "agreements_tax_banking": {"verified": false, "verified_at": null, "evidence": ""},
+        "support_privacy_live": {"verified": false, "verified_at": null, "evidence": ""},
+        "in_app_products": {"verified": false, "verified_at": null, "evidence": ""},
+        "store_metadata": {"verified": false, "verified_at": null, "evidence": ""},
+        "physical_scan_ocr": {"verified": false, "verified_at": null, "evidence": ""},
+        "draft_delete_rollback": {"verified": false, "verified_at": null, "evidence": ""},
+        "paperless_server": {"verified": false, "verified_at": null, "evidence": ""},
+        "notifications_storekit": {"verified": false, "verified_at": null, "evidence": ""},
+        "screenshots": {"verified": false, "verified_at": null, "evidence": ""}
+      }
+    },
+    "Lanternfold": {
+      "checks": {
+        "app_store_connect_app": {"verified": false, "verified_at": null, "evidence": ""},
+        "agreements_tax_banking": {"verified": false, "verified_at": null, "evidence": ""},
+        "support_privacy_live": {"verified": false, "verified_at": null, "evidence": ""},
+        "in_app_products": {"verified": false, "verified_at": null, "evidence": ""},
+        "store_metadata": {"verified": false, "verified_at": null, "evidence": ""},
+        "physical_gameplay": {"verified": false, "verified_at": null, "evidence": ""},
+        "accessibility": {"verified": false, "verified_at": null, "evidence": ""},
+        "storekit_sandbox": {"verified": false, "verified_at": null, "evidence": ""},
+        "screenshots": {"verified": false, "verified_at": null, "evidence": ""}
+      }
+    }
+  }
+}

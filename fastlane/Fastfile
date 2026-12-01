@@ -1,0 +1,238 @@
+require "json"
+require "open3"
+
+ROOT = File.expand_path("..", __dir__)
+APPS = JSON.parse(File.read(File.join(ROOT, "Release", "apps.json"))).fetch("apps")
+
+
+def release_app(options)
+  name = options[:app].to_s
+  APPS.find { |app| app["name"] == name } || UI.user_error!("Unknown app: #{name}")
+end
+
+
+def version_data(app)
+  output, status = Open3.capture2e(
+    "python3", File.join(ROOT, "Release", "version.py"), app["name"], "show", "--json"
+  )
+  UI.user_error!(output) unless status.success?
+  JSON.parse(output)
+end
+
+
+def regenerate_project(app)
+  bundled = File.join(ROOT, ".tools", "XcodeGen", "bin", "xcodegen")
+  xcodegen = ENV["XCODEGEN_PATH"] || (File.executable?(bundled) ? bundled : "xcodegen")
+  Dir.chdir(File.join(ROOT, app["path"])) { sh(xcodegen, "generate") }
+end
+
+
+def validate_app(app)
+  sh("python3", File.join(ROOT, "Release", "version.py"), app["name"], "check")
+  sh(
+    "python3", File.join(ROOT, "Release", "validate_release.py"),
+    "--require-xcode", "--app", app["name"]
+  )
+end
+
+
+def ensure_release_ready(app)
+  sh("python3", File.join(ROOT, "Release", "activation_status.py"), "--app", app["name"])
+end
+
+
+def required_environment(name)
+  value = ENV[name].to_s
+  UI.user_error!("Missing required environment variable: #{name}") if value.empty?
+  value
+end
+
+
+def connect_api_key
+  app_store_connect_api_key(
+    key_id: required_environment("APP_STORE_CONNECT_API_KEY_ID"),
+    issuer_id: required_environment("APP_STORE_CONNECT_API_ISSUER_ID"),
+    key_content: required_environment("APP_STORE_CONNECT_API_KEY"),
+    is_key_content_base64: false
+  )
+end
+
+
+def prepare_signing(app, api_key)
+  required_environment("MATCH_GIT_URL")
+  required_environment("MATCH_PASSWORD")
+  team_id = required_environment("DEVELOPMENT_TEAM")
+  setup_ci if ENV["CI"] == "true"
+  match(
+    type: "appstore",
+    app_identifier: app["bundle_id"],
+    team_id: team_id,
+    api_key: api_key,
+    readonly: true
+  )
+  team_id
+end
+
+
+def build_release(app, build_number, api_key)
+  team_id = prepare_signing(app, api_key)
+  regenerate_project(app)
+  project = File.join(ROOT, app["path"], "#{app['name']}.xcodeproj")
+  sh(
+    "xcodebuild",
+    "-project", project,
+    "-scheme", app["scheme"],
+    "-configuration", "Release",
+    "-destination", "generic/platform=iOS Simulator",
+    "-derivedDataPath", File.join(ROOT, "DerivedData", "Fastlane", app["name"], "Simulator"),
+    "CODE_SIGNING_ALLOWED=NO",
+    "build"
+  )
+  version = version_data(app)
+  output_directory = File.join(ROOT, "DerivedData", "Exports", app["name"])
+  archive_path = File.join(
+    ROOT, "DerivedData", "Archives",
+    "#{app['name']}-#{version['marketing_version']}-#{build_number}.xcarchive"
+  )
+  ipa = build_app(
+    project: project,
+    scheme: app["scheme"],
+    configuration: "Release",
+    destination: "generic/platform=iOS",
+    archive_path: archive_path,
+    derived_data_path: File.join(ROOT, "DerivedData", "Fastlane", app["name"], "Archive"),
+    output_directory: output_directory,
+    output_name: "#{app['name']}-#{version['marketing_version']}-#{build_number}.ipa",
+    export_method: "app-store",
+    export_team_id: team_id,
+    export_options: {
+      signingStyle: "manual",
+      provisioningProfiles: lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING],
+      uploadSymbols: true,
+      manageAppVersionAndBuildNumber: false
+    },
+    include_symbols: true,
+    clean: false,
+    xcargs: "CURRENT_PROJECT_VERSION=#{build_number} DEVELOPMENT_TEAM=#{team_id}",
+    result_bundle: true,
+    result_bundle_path: File.join(output_directory, "#{app['name']}-#{build_number}.xcresult")
+  )
+  {ipa: ipa, archive: archive_path, output_directory: output_directory, version: version}
+end
+
+
+def export_release_outputs(result)
+  return unless ENV["GITHUB_OUTPUT"]
+  File.open(ENV["GITHUB_OUTPUT"], "a") do |file|
+    file.puts("marketing_version=#{result[:version]['marketing_version']}")
+    file.puts("build_number=#{result[:version]['build']}")
+    file.puts("artifact_directory=#{result[:output_directory]}")
+  end
+end
+
+
+platform :ios do
+  before_all { skip_docs }
+
+  desc "Show all independent app versions"
+  lane :versions do
+    APPS.each { |app| UI.message("#{app['name']}: #{version_data(app)}") }
+  end
+
+  desc "Bump one app version locally; commit the change before releasing"
+  lane :bump do |options|
+    app = release_app(options)
+    component = options[:component].to_s
+    unless %w[major minor patch build].include?(component)
+      UI.user_error!("component must be major, minor, patch, or build")
+    end
+    sh("python3", File.join(ROOT, "Release", "version.py"), app["name"], "bump", component)
+    regenerate_project(app)
+  end
+
+  desc "Run static release gates for one app without external access"
+  lane :validate do |options|
+    validate_app(release_app(options))
+  end
+
+  desc "Build a signed local archive and IPA without uploading"
+  lane :archive do |options|
+    app = release_app(options)
+    UI.user_error!("The release working tree must be clean") unless sh("git", "status", "--porcelain").empty?
+    api_key = connect_api_key
+    build = options[:build_number] || version_data(app)["build"]
+    result = build_release(app, build, api_key)
+    UI.success("Local release artifacts: #{result[:output_directory]}")
+  end
+
+  desc "Upload one ready app to TestFlight without distributing it"
+  lane :beta do |options|
+    app = release_app(options)
+    UI.user_error!("The release working tree must be clean") unless sh("git", "status", "--porcelain").empty?
+    validate_app(app)
+    ensure_release_ready(app)
+    api_key = connect_api_key
+    remote_build = latest_testflight_build_number(
+      api_key: api_key,
+      app_identifier: app["bundle_id"],
+      initial_build_number: 0
+    ).to_i
+    build = sh(
+      "python3", File.join(ROOT, "Release", "version.py"), app["name"],
+      "next-build", "--remote-build", remote_build.to_s, "--write"
+    ).strip.to_i
+    result = build_release(app, build, api_key)
+    upload_to_testflight(
+      api_key: api_key,
+      app_identifier: app["bundle_id"],
+      ipa: result[:ipa],
+      skip_submission: true,
+      skip_waiting_for_build_processing: true,
+      distribute_external: false,
+      notify_external_testers: false
+    )
+    result[:version]["build"] = build
+    metadata = {
+      app: app["name"],
+      bundle_id: app["bundle_id"],
+      marketing_version: result[:version]["marketing_version"],
+      build_number: build,
+      git_commit: sh("git", "rev-parse", "HEAD").strip,
+      uploaded_to_testflight: true,
+      distributed_to_testers: false
+    }
+    File.write(File.join(result[:output_directory], "release-metadata.json"), JSON.pretty_generate(metadata) + "\n")
+    export_release_outputs(result)
+    UI.success("Uploaded without tester distribution: #{metadata}")
+  end
+
+  desc "Submit an existing processed build for App Store review"
+  lane :submit_review do |options|
+    app = release_app(options)
+    UI.user_error!("The release working tree must be clean") unless sh("git", "status", "--porcelain").empty?
+    validate_app(app)
+    ensure_release_ready(app)
+    build = options[:build_number].to_s
+    UI.user_error!("build_number is required; never submit an implicit latest build") if build.empty?
+    unless build.match?(/^[1-9]\d*$/)
+      UI.user_error!("build_number must be a positive integer")
+    end
+    version = version_data(app)["marketing_version"]
+    metadata_path = File.join(ROOT, "Release", "metadata", app["name"])
+    screenshots_path = File.join(ROOT, "Release", "screenshots", app["name"])
+    UI.user_error!("Missing reviewed metadata: #{metadata_path}") unless File.directory?(metadata_path)
+    UI.user_error!("Missing reviewed screenshots: #{screenshots_path}") unless File.directory?(screenshots_path)
+    deliver(
+      api_key: connect_api_key,
+      app_identifier: app["bundle_id"],
+      app_version: version,
+      build_number: build,
+      metadata_path: metadata_path,
+      screenshots_path: screenshots_path,
+      skip_binary_upload: true,
+      submit_for_review: true,
+      automatic_release: [true, "true"].include?(options[:release_after_approval]),
+      force: true
+    )
+  end
+end

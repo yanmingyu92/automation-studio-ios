@@ -1,0 +1,171 @@
+# iOS release automation
+
+This repository uses independent app versions, evidence-backed release gates, Fastlane, and GitHub Actions. Compilation alone never makes an app eligible for App Store upload.
+
+## Components
+
+- `Apps/<App>/Config/Version.xcconfig`: the only source of `MARKETING_VERSION` and the local `CURRENT_PROJECT_VERSION` floor.
+- `Release/version.py`: validates and updates versions without editing generated Xcode projects.
+- `Release/validate_release.py`: local static checks; `--app` limits the report to one app.
+- `Release/readiness.json`: manually recorded external and real-device evidence. Every entry starts unverified.
+- `Release/activation_status.py`: fails with exit code 2 until every required check has evidence.
+- `fastlane/Fastfile`: validation, local signed archive, TestFlight upload, and App Store review submission.
+- `.github/workflows/ios-ci.yml`: secret-free static and simulator Release builds.
+- `.github/workflows/ios-release.yml`: manually authorized TestFlight and review-submission jobs.
+- `Release/install_xcodegen.sh`: downloads XcodeGen 2.46.0 and verifies its release SHA-256 before use.
+
+Ruby 3.4 and the dependencies in `Gemfile.lock` are the supported Fastlane toolchain. CI uses the Xcode 26.6 installation in the `macos-26` runner image. Local verification can use a newer compatible Xcode, but any SDK-specific difference must be reported.
+
+## Version workflow
+
+Each app has an independent three-part marketing version and positive integer build number. Do not put either setting back into `project.yml` or a generated `.xcodeproj`.
+
+```bash
+python3 Release/version.py all check
+python3 Release/version.py FieldReport show --json
+python3 Release/version.py FieldReport bump patch --dry-run
+python3 Release/version.py FieldReport bump patch
+python3 Release/version.py FieldReport bump minor
+python3 Release/version.py FieldReport bump major
+python3 Release/version.py FieldReport bump build
+```
+
+A marketing-version bump also increments the local build number. Build numbers must never move backwards. Commit the `Version.xcconfig` change and regenerate the project before starting a release.
+
+Fastlane calculates the CI build number as:
+
+```text
+max(local build, latest TestFlight build across this app's version history) + 1
+```
+
+The CI-only build-number change is not pushed back to `main`. After a successful TestFlight upload, the workflow can push an annotated tag named `<App>/<marketing>-<build>`, pointing to the exact source commit. The artifact's `release-metadata.json` records the same source commit and build number. The local build floor may therefore lag App Store Connect; this is intentional and the next remote query prevents reuse.
+
+## Readiness evidence
+
+Run the report at any time:
+
+```bash
+python3 Release/activation_status.py
+python3 Release/activation_status.py --app FieldReport
+```
+
+A ready app needs all of the following:
+
+1. Static release validation passes.
+2. A real App Store Connect app, bundle ID, Apple app ID, agreements, tax, and banking configuration exist.
+3. `Release/apps.json` contains the real store, support, and privacy URLs.
+4. Support and privacy pages have been opened and checked over public HTTPS.
+5. Every real in-app purchase product is configured and reviewed, and Sandbox purchase/restoration is verified.
+6. Store metadata, privacy answers, age rating, release notes, and real screenshots are reviewed.
+7. Every app-specific physical-device and external-service requirement has evidence.
+
+After actually completing a check, update its entry in `Release/readiness.json`:
+
+```json
+"storekit_sandbox": {
+  "verified": true,
+  "verified_at": "2026-11-17T15:00:00Z",
+  "evidence": "Sandbox account and all three products purchased, cancelled, restored, and checked on iPhone device run dated 2026-11-17"
+}
+```
+
+Use an ISO 8601 timestamp with a timezone and a concrete observation or artifact reference. Do not mark checks verified from a simulator build, a static code inspection, or an assumption. The script validates evidence shape, not its truth; reviewers remain responsible for the underlying evidence.
+
+## One-time Apple and GitHub setup
+
+These steps require the account holder's explicit authorization. They are not performed by CI.
+
+1. Create the four App Store Connect app records and all in-app purchase products.
+2. Verify agreements, tax, banking, privacy declarations, and export-compliance answers.
+3. Create an App Store Connect API key with sufficient permission to upload builds and submit reviewed metadata. Store the raw `.p8` content only in the GitHub secret; never write it into this repository.
+4. Initialize Fastlane Match manually in a separate encrypted private signing store for all four bundle identifiers. Do not run `match nuke`.
+5. Configure a GitHub Environment named `appstore-release` with required reviewers.
+
+Environment variables:
+
+| Name | Kind |
+| --- | --- |
+| `DEVELOPMENT_TEAM` | GitHub Environment variable |
+| `MATCH_GIT_URL` | GitHub Environment variable |
+| `APP_STORE_CONNECT_API_KEY_ID` | Secret |
+| `APP_STORE_CONNECT_API_ISSUER_ID` | Secret |
+| `APP_STORE_CONNECT_API_KEY` | Secret containing raw multiline `.p8` content |
+| `MATCH_PASSWORD` | Secret |
+| `MATCH_GIT_BASIC_AUTHORIZATION` | Secret used by Match to read its private Git store |
+
+CI always calls Match in `readonly: true`. Certificate creation, revocation, device registration, and provisioning repair require a separate authorized local operation. Do not enable `-allowProvisioningUpdates` in these workflows.
+
+Install and check the local Ruby toolchain:
+
+```bash
+bundle install
+bundle exec fastlane ios versions
+bundle exec fastlane ios validate app:FieldReport
+```
+
+## Normal release process
+
+### 1. Integrate and check
+
+Merge the reviewed source and version changes to `main`. The `iOS CI` workflow regenerates each project, rejects stale generated projects, runs static checks, and builds every app for a simulator without signing.
+
+A signed local archive without upload is available after credentials and signing assets are configured:
+
+```bash
+bundle exec fastlane ios archive app:FieldReport
+```
+
+The release lanes require a clean working tree. Existing unrelated uncommitted changes must not be discarded to satisfy this requirement.
+
+### 2. Upload to TestFlight
+
+Run the `iOS Release` workflow from `main` with:
+
+- `app`: one app or `all`.
+- `stage`: `beta`.
+- `create_tag`: normally `true`.
+- `release_after_approval`: irrelevant for beta.
+
+Equivalent local command for one ready app:
+
+```bash
+bundle exec fastlane ios beta app:FieldReport
+```
+
+The job checks readiness before using credentials, builds a signed archive and IPA, uploads to TestFlight, and deliberately skips tester distribution and notification. It retains artifacts for 14 days. With `app=all`, app jobs have fail-fast disabled and independent per-app concurrency locks: an unready app fails without blocking another ready app, and no app can run two releases concurrently.
+
+Review the processed build in App Store Connect and perform any remaining real Sandbox/device checks before review submission.
+
+### 3. Submit for App Store review
+
+Store reviewed Fastlane Deliver metadata under `Release/metadata/<App>/` and real screenshots under `Release/screenshots/<App>/`. The lane refuses missing directories and never generates substitutes.
+
+Run `iOS Release` with one selected app (`all` is rejected for this stage) and:
+
+- `stage`: `submit_review`.
+- `build_number`: the exact processed build for this app to submit; this is mandatory.
+- `release_after_approval`: `false` for manual public release, or `true` only when automatic public release after Apple approval is explicitly intended.
+
+Equivalent command:
+
+```bash
+bundle exec fastlane ios submit_review \
+  app:FieldReport \
+  build_number:42 \
+  release_after_approval:false
+```
+
+This uses the existing App Store Connect build and does not upload another binary. Apple approval is still external and is never reported as complete merely because submission succeeded.
+
+## Failure recovery
+
+- **Readiness fails:** no credentials, archive upload, tag, or review submission should occur. Complete the listed evidence; do not bypass the gate.
+- **Archive or upload fails:** no tag is pushed. Diagnose the Fastlane/Xcode output and rerun after correction. A new remote-aware build number prevents duplicates.
+- **Upload succeeds but tagging fails:** inspect App Store Connect before retrying. Do not assume the build was absent. Preserve its metadata and create the intended tag only after confirming the uploaded build.
+- **TestFlight processing is incomplete:** wait for the exact build to process; do not submit an implicit latest build.
+- **Metadata or review submission fails:** no new binary is created. Correct the reviewed metadata or App Store Connect configuration and rerun with the same explicit build number.
+- **Main moved after checkout:** the tag still identifies the exact source used for the build. Do not rebase or rewrite it to make history look cleaner.
+
+## Update policy
+
+Pin and review updates to Fastlane, Ruby, XcodeGen, runner images, Xcode, and GitHub Actions. Re-run static checks and all four simulator Release builds after updates. Do not auto-update dependencies during a release. No workflow creates in-app products, distributes to testers, contacts users, spends money, or publishes support pages automatically.

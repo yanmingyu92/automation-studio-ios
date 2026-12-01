@@ -1,0 +1,119 @@
+name: iOS Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to release, or all ready apps for beta only
+        required: true
+        type: choice
+        options: [all, FieldReport, BarbellLedger, DocKeeper, Lanternfold]
+      stage:
+        description: Upload TestFlight or submit an existing build for review
+        required: true
+        type: choice
+        options: [beta, submit_review]
+        default: beta
+      build_number:
+        description: Required for submit_review; never selects an implicit latest build
+        required: false
+        type: string
+      release_after_approval:
+        description: Automatically make the submitted version public after Apple approval
+        required: true
+        type: boolean
+        default: false
+      create_tag:
+        description: Push an app-specific tag after a successful TestFlight upload
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    environment: appstore-release
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [FieldReport, BarbellLedger, DocKeeper, Lanternfold]
+    concurrency:
+      group: ios-release-${{ matrix.app }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ruby/setup-ruby@v1.338.0
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - name: Select Xcode
+        run: sudo xcode-select --switch /Applications/Xcode_26.6.app
+      - name: Install pinned XcodeGen
+        run: |
+          echo "XCODEGEN_PATH=$(Release/install_xcodegen.sh)" >> "$GITHUB_ENV"
+      - name: Check release input
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "Release workflows must run from the main branch" >&2
+            exit 1
+          fi
+          if [[ "${{ inputs.stage }}" == "submit_review" && "${{ inputs.app }}" == "all" ]]; then
+            echo "submit_review requires one app so its processed build number is unambiguous" >&2
+            exit 1
+          fi
+          if [[ "${{ inputs.stage }}" == "submit_review" && -z "${{ inputs.build_number }}" ]]; then
+            echo "build_number is required for submit_review" >&2
+            exit 1
+          fi
+          if [[ "${{ inputs.app }}" != "all" && "${{ inputs.app }}" != "${{ matrix.app }}" ]]; then
+            echo "Skipping unselected ${{ matrix.app }}"
+            exit 0
+          fi
+      - name: Check readiness before using credentials
+        if: inputs.app == 'all' || inputs.app == matrix.app
+        run: |
+          python3 Release/version.py "${{ matrix.app }}" check
+          python3 Release/activation_status.py --app "${{ matrix.app }}"
+      - name: Run authorized release stage
+        id: release
+        if: inputs.app == 'all' || inputs.app == matrix.app
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          DEVELOPMENT_TEAM: ${{ vars.DEVELOPMENT_TEAM }}
+          MATCH_GIT_URL: ${{ vars.MATCH_GIT_URL }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+          FASTLANE_SKIP_UPDATE_CHECK: "1"
+          FASTLANE_OPT_OUT_USAGE: "1"
+        run: |
+          if [[ "${{ inputs.stage }}" == "beta" ]]; then
+            bundle exec fastlane ios beta app:"${{ matrix.app }}"
+          else
+            bundle exec fastlane ios submit_review \
+              app:"${{ matrix.app }}" \
+              build_number:"${{ inputs.build_number }}" \
+              release_after_approval:"${{ inputs.release_after_approval }}"
+          fi
+      - name: Record release tag
+        if: success() && inputs.stage == 'beta' && inputs.create_tag && (inputs.app == 'all' || inputs.app == matrix.app)
+        env:
+          MARKETING_VERSION: ${{ steps.release.outputs.marketing_version }}
+          BUILD_NUMBER: ${{ steps.release.outputs.build_number }}
+        run: |
+          tag="${{ matrix.app }}/$MARKETING_VERSION-$BUILD_NUMBER"
+          git tag --annotate "$tag" --message "${{ matrix.app }} $MARKETING_VERSION ($BUILD_NUMBER) TestFlight upload"
+          git push origin "$tag"
+      - name: Retain release artifacts
+        if: success() && inputs.stage == 'beta' && (inputs.app == 'all' || inputs.app == matrix.app)
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ matrix.app }}-${{ steps.release.outputs.marketing_version }}-${{ steps.release.outputs.build_number }}
+          path: |
+            DerivedData/Exports/${{ matrix.app }}/
+            DerivedData/Archives/${{ matrix.app }}-${{ steps.release.outputs.marketing_version }}-${{ steps.release.outputs.build_number }}.xcarchive
+          retention-days: 14
