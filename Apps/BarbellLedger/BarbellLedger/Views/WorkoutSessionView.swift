@@ -113,6 +113,8 @@ struct WorkoutSessionView: View {
                         if completing, autoStartRest, let item = edited.workoutExercise {
                             Task { await timer.start(seconds: TimeInterval(item.restSeconds)) }
                         }
+                    } else if let item = edited.workoutExercise {
+                        recomputeRecords(in: item)
                     }
                     save()
                 }
@@ -164,15 +166,24 @@ struct WorkoutSessionView: View {
             if autoStartRest { Task { await timer.start(seconds: TimeInterval(item.restSeconds)) } }
         } else {
             set.personalRecordLabels = []
+            recomputeRecords(in: item)
         }
         save()
     }
 
     private func updateRecords(for set: WorkoutSet, item explicitItem: WorkoutExercise? = nil) {
         guard let item = explicitItem ?? set.workoutExercise else { return }
-        let records = PersonalRecordDetector.detect(for: set, item: item, workout: workout, workouts: workouts)
-        set.personalRecordLabels = records.map(\.label)
-        if !records.isEmpty { recordMessage = records.map(\.label).joined(separator: " · ") }
+        recomputeRecords(in: item)
+        if !set.personalRecordLabels.isEmpty {
+            recordMessage = set.personalRecordLabels.joined(separator: " · ")
+        }
+    }
+
+    private func recomputeRecords(in item: WorkoutExercise) {
+        for set in item.orderedSets where set.isCompleted {
+            let records = PersonalRecordDetector.detect(for: set, item: item, workout: workout, workouts: workouts)
+            set.personalRecordLabels = records.map(\.label)
+        }
     }
 
     private func addSet(to item: WorkoutExercise) {
@@ -204,6 +215,7 @@ struct WorkoutSessionView: View {
         item.sets?.removeAll { $0.id == set.id }
         modelContext.delete(set)
         for (index, remaining) in item.orderedSets.enumerated() { remaining.order = index }
+        recomputeRecords(in: item)
         save()
     }
 
@@ -380,6 +392,8 @@ struct WorkoutExerciseCard: View {
                         Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
                             .font(.title2)
                             .foregroundStyle(set.isCompleted ? .green : .secondary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(set.isCompleted ? "Mark set \(set.order + 1) incomplete" : "Complete set \(set.order + 1)")

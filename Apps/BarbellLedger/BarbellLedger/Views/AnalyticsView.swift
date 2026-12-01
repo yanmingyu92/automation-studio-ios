@@ -10,12 +10,32 @@ struct AnalyticsView: View {
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
     @State private var showingPaywall = false
     @State private var selectedExercise: Exercise?
+    @Binding var showTrainingBrief: Bool
+    @Binding var autoGenerateTrainingBrief: Bool
+    @Binding var trainingBriefRequestID: UUID
 
     private var completed: [Workout] { workouts.filter { $0.completedAt != nil } }
     private var recordEvents: [PersonalRecordEvent] { AnalyticsService.personalRecordEvents(workouts: completed) }
 
     var body: some View {
         List {
+            Section {
+                NavigationLink(destination: TrainingBriefView(autoGenerate: false)) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("AI Training Brief")
+                            Text("Private insights from your actual history")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "sparkles")
+                            .foregroundStyle(.orange)
+                    }
+                }
+                .accessibilityHint("Opens training analysis with an on-device fallback")
+            }
+
             Section("Overview") {
                 LazyVGrid(columns: dynamicTypeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                     MetricCard(title: "All-time workouts", value: "\(completed.count)", systemImage: "calendar.badge.checkmark")
@@ -40,6 +60,9 @@ struct AnalyticsView: View {
             }
         }
         .navigationTitle("Progress")
+        .navigationDestination(isPresented: $showTrainingBrief) {
+            TrainingBriefView(autoGenerate: autoGenerateTrainingBrief, requestID: trainingBriefRequestID)
+        }
         .sheet(isPresented: $showingPaywall) { PaywallView() }
         .onAppear { selectDefaultExercise() }
         .onChange(of: exercises.count) { _, _ in selectDefaultExercise() }

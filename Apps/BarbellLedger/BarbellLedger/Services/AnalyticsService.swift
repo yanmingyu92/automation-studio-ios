@@ -66,7 +66,7 @@ enum AnalyticsService {
         var events: [PersonalRecordEvent] = []
         for workout in orderedWorkouts {
             for item in workout.orderedExercises {
-                let key = item.exerciseName.foldingForAnalytics
+                let key = item.exercise?.id.uuidString ?? item.exerciseName.foldingForAnalytics
                 for set in item.orderedSets.filter({ $0.isCompleted && $0.kind != .warmup && $0.weightKilograms > 0 && $0.reps > 0 }) {
                     var labels: [String] = []
                     if set.weightKilograms > (maxWeights[key] ?? 0) {

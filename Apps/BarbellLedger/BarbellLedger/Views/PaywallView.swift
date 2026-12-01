@@ -16,14 +16,14 @@ struct PaywallView: View {
                             .accessibilityHidden(true)
                         Text("Progress with a plan")
                             .font(.largeTitle.weight(.bold))
-                        Text("BarbellLedger Pro adds transparent periodized progression and deeper analytics. Fast workout logging, routines, CSV migration, rest timers, and plate calculations stay free.")
+                        Text("BarbellLedger Pro adds transparent periodized progression and deeper analytics. Fast workout logging, routines, CSV migration, rest timers, plate calculations, and the AI Training Brief stay free.")
                             .foregroundStyle(.secondary)
                     }
 
                     VStack(alignment: .leading, spacing: 14) {
                         FeatureRow(icon: "arrow.up.forward.circle.fill", title: "Rule-based progression", detail: "Configure rep ranges, RPE ceilings, weekly increases, and deload blocks. Every suggestion explains its inputs and can be overridden.")
                         FeatureRow(icon: "chart.xyaxis.line", title: "Advanced analytics", detail: "Explore working-volume trends, estimated one-rep max by exercise, and personal-record frequency.")
-                        FeatureRow(icon: "iphone.and.arrow.forward.inward", title: "Private by design", detail: "No account, ads, analytics SDK, social feed, or workout-data server.")
+                        FeatureRow(icon: "iphone.and.arrow.forward.inward", title: "Private by design", detail: "No account, ads, analytics SDK, social feed, or workout-data server. Training Brief narration uses on-device Apple Intelligence when available, with a computed fallback.")
                     }
 
                     if store.isPro {

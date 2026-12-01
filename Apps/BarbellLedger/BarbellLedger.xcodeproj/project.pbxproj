@@ -22,9 +22,11 @@
 		B665263F06E968962AEFC4BD /* AnalyticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F0E1E34F325991E948735D /* AnalyticsService.swift */; };
 		BD4A12D500F679D2DCF125E2 /* Formatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A33FC5AE922DE35C488501 /* Formatting.swift */; };
 		C5CE24AE63040B085E41862F /* WorkoutSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 652B432EB099327C312896E2 /* WorkoutSessionView.swift */; };
+		C60F447336EB98D99010AE59 /* TrainingBriefView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06667404BFAE48A92A24DCC4 /* TrainingBriefView.swift */; };
 		CE5E8709407BD34C2B861DA9 /* StoreManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB16A4EAE04D4EF8F283A4B0 /* StoreManager.swift */; };
 		DBF031E30BBF92A149D4A8AB /* BarbellLedgerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9219A8FF9EAF528E4292B23A /* BarbellLedgerApp.swift */; };
 		EA0560FE54DD1BABD9EAEBD6 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BD6557585426C4B861BA4D /* DashboardView.swift */; };
+		EC3278C4D0951B3D0221009C /* TrainingBriefService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5325400885430A0E13B46ECF /* TrainingBriefService.swift */; };
 		ECB23861008B7AF7C71D4464 /* ExerciseViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6F2BE0C4B57036FF58B1E67 /* ExerciseViews.swift */; };
 		EE1602F6D84EE9DA4C657CFF /* DataController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C84EAB17D9E343032B9CFC3 /* DataController.swift */; };
 		EF35CC561F7F64C72DD56F4F /* BarbellLedgerModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D569E90DFCB2AAAEABD35EBB /* BarbellLedgerModels.swift */; };
@@ -34,6 +36,8 @@
 
 /* Begin PBXFileReference section */
 		0368995F447B1D4B75A11881 /* RestTimerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerManager.swift; sourceTree = "<group>"; };
+		06667404BFAE48A92A24DCC4 /* TrainingBriefView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingBriefView.swift; sourceTree = "<group>"; };
+		115E2000064BEEAE5BF03731 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		1E0606CDE212E756CEC14B2E /* AnalyticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsView.swift; sourceTree = "<group>"; };
 		22113A7578B6D6ABF8180CF0 /* FitNotesCSVService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitNotesCSVService.swift; sourceTree = "<group>"; };
 		226A483350FB7E064CFD2C5C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -41,6 +45,7 @@
 		24E40A3895362B93D9E9A708 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		3166880A94C6911F2AA23DE1 /* RoutineViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineViews.swift; sourceTree = "<group>"; };
 		3F865363A442CDA627A17657 /* BarbellLedger.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BarbellLedger.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5325400885430A0E13B46ECF /* TrainingBriefService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingBriefService.swift; sourceTree = "<group>"; };
 		53F0E1E34F325991E948735D /* AnalyticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsService.swift; sourceTree = "<group>"; };
 		64A33FC5AE922DE35C488501 /* Formatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatting.swift; sourceTree = "<group>"; };
 		652B432EB099327C312896E2 /* WorkoutSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSessionView.swift; sourceTree = "<group>"; };
@@ -92,6 +97,7 @@
 				3166880A94C6911F2AA23DE1 /* RoutineViews.swift */,
 				D8C7F109943D724798FC81FA /* SetEditorView.swift */,
 				C8161D5E4D6394092DD7A7A8 /* SettingsView.swift */,
+				06667404BFAE48A92A24DCC4 /* TrainingBriefView.swift */,
 				652B432EB099327C312896E2 /* WorkoutSessionView.swift */,
 			);
 			path = Views;
@@ -136,6 +142,7 @@
 				23755AA95A2756789065CC92 /* ProgressionEngine.swift */,
 				0368995F447B1D4B75A11881 /* RestTimerManager.swift */,
 				CB16A4EAE04D4EF8F283A4B0 /* StoreManager.swift */,
+				5325400885430A0E13B46ECF /* TrainingBriefService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -144,8 +151,17 @@
 			isa = PBXGroup;
 			children = (
 				575C823BA519C78512B8A0FA /* BarbellLedger */,
+				F4E9D47E804B844B77394DC8 /* Config */,
 				53C89E40F6E34EC886D78D44 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		F4E9D47E804B844B77394DC8 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				115E2000064BEEAE5BF03731 /* Version.xcconfig */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -239,6 +255,8 @@
 				62182C64BD4C6A5C9C7E2FF7 /* SetEditorView.swift in Sources */,
 				626B1742F86A7D362E36920F /* SettingsView.swift in Sources */,
 				CE5E8709407BD34C2B861DA9 /* StoreManager.swift in Sources */,
+				EC3278C4D0951B3D0221009C /* TrainingBriefService.swift in Sources */,
+				C60F447336EB98D99010AE59 /* TrainingBriefView.swift in Sources */,
 				C5CE24AE63040B085E41862F /* WorkoutSessionView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -248,6 +266,7 @@
 /* Begin XCBuildConfiguration section */
 		0715FB2C89E990864636513D /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 115E2000064BEEAE5BF03731 /* Version.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -265,10 +284,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
 				SDKROOT = iphoneos;
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
@@ -279,10 +296,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
 				SDKROOT = iphoneos;
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
@@ -291,6 +306,7 @@
 		};
 		FD7DE6F7778E967B8658873E /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 115E2000064BEEAE5BF03731 /* Version.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
