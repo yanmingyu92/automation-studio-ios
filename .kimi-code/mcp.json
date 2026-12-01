@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "xcode": {
+      "command": "xcrun",
+      "args": ["mcpbridge"],
+      "startupTimeoutMs": 30000,
+      "toolTimeoutMs": 120000
+    },
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "toolTimeoutMs": 60000
+    }
+  }
+}
