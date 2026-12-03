@@ -4,6 +4,9 @@
 # environment, and the App Store Connect key stays in its file outside the repository.
 
 RELEASE_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# A relative XCODEGEN_PATH means relative to where this file was sourced, even after a
+# caller changes directory.
+LOCAL_ENV_CALLER_DIR=$PWD
 
 if [[ -d /opt/homebrew/opt/ruby/bin ]]; then
     PATH="/opt/homebrew/opt/ruby/bin:$PATH"
@@ -20,9 +23,13 @@ keychain_value() {
 
 # Resolve the pinned XcodeGen: XCODEGEN_PATH, else the workspace copy, else the verified
 # download. Every app sets `settingPresets: none`, so all three produce identical projects;
-# only the version must match.
+# only the version must match. The exported path is absolute, so callers can change
+# directory and still run the binary that was checked.
 XCODEGEN_VERSION="2.46.0"
 resolve_xcodegen() {
+    if [[ -n "${XCODEGEN_PATH:-}" && "$XCODEGEN_PATH" != /* ]]; then
+        XCODEGEN_PATH="$LOCAL_ENV_CALLER_DIR/$XCODEGEN_PATH"
+    fi
     if [[ -z "${XCODEGEN_PATH:-}" || ! -x "$XCODEGEN_PATH" ]]; then
         if [[ -x "$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen" ]]; then
             XCODEGEN_PATH="$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen"
@@ -30,6 +37,9 @@ resolve_xcodegen() {
             XCODEGEN_PATH=$("$RELEASE_ROOT/Release/install_xcodegen.sh") || return
         fi
     fi
+    local directory
+    directory=$(cd "$(dirname "$XCODEGEN_PATH")" && pwd -P) || return
+    XCODEGEN_PATH="$directory/$(basename "$XCODEGEN_PATH")"
     local actual_version
     actual_version=$("$XCODEGEN_PATH" --version 2>/dev/null)
     if [[ "$actual_version" != "Version: $XCODEGEN_VERSION" ]]; then
