@@ -420,9 +420,10 @@ html:lang(zh) .atlas-page .hero h1 { font-size:calc(clamp(38px,11vw,57px)*var(--
 #archive-count:not(:empty) {
   display:grid;
   place-items:center;
-  min-width:15px;
-  height:15px;
+  min-width:calc(15px*var(--type,1));
+  height:calc(15px*var(--type,1));
   padding-inline:2px;
+  line-height:1;
   border:1px solid #aa7d55;
   border-radius:50%;
   background:#5b3f31;
@@ -508,7 +509,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:calc(clamp(38px,11vw,57px)*var(--
   border:1px dashed #8e8999;
   border-radius:50%;
   color:#c2b1a2;
-  font-size:calc(14px*var(--type,1));
+  font-size:14px;
 }
 [data-filed="true"] .archive-stamp {
   color:#ffe2b0;
