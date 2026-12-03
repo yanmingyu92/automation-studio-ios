@@ -51,7 +51,7 @@ body.other-harbor .hero, body[data-harbor="8"] .hero {
 }
 .hero h1 {
   position: relative;
-  font: 400 clamp(33px,8vw,53px)/.84 var(--atl-display);
+  font: 400 calc(clamp(33px,8vw,53px)*var(--type-display,1))/.84 var(--atl-display);
   letter-spacing: 0;
   max-width: 69%;
   padding: 8px 12px 11px;
@@ -62,7 +62,7 @@ body.other-harbor .hero, body[data-harbor="8"] .hero {
   text-shadow: 1px 1px #130e14;
 }
 .hero h1 i { color: #ecd1aa; font-family: inherit; font-style: normal; font-size: .64em; white-space: nowrap; }
-html:lang(zh) .hero h1 { font: 900 clamp(33px,9.2vw,55px)/1.13 var(--atl-han); letter-spacing:.08em; }
+html:lang(zh) .hero h1 { font: 900 calc(clamp(33px,9.2vw,55px)*var(--type-display,1))/1.13 var(--atl-han); letter-spacing:.08em; }
 @supports (background-clip:text) {
   .hero h1 span {
     background: linear-gradient(#fff1c7 10%,#d99c6e 62%,#dfa879 76%);
@@ -135,7 +135,7 @@ html:lang(zh) .guide-header h1 { font-family:var(--atl-han); }
 @media(max-height:660px) {
   .hero { height:106px; }
   .hero .portrait { width:135px; bottom:-23px; }
-  .hero h1 { font-size:32px; }
+  .hero h1 { font-size:calc(32px*var(--type,1)); }
   .tile .mail-mark { max-width:26px; }
 }
 #letter-book {
@@ -161,3 +161,22 @@ html:lang(zh) .guide-header h1 { font-family:var(--atl-han); }
   grid-template-rows:minmax(0,1.2fr) minmax(0,1fr);
 }
 .decision-media { margin-top:8px; border:1px solid #78647b; }
+
+/* Accessibility text sizes (set from iOS Dynamic Type by the app): let rows wrap
+   and fixed-height frames grow so enlarged text is never clipped or overlapped. */
+html[data-text-size=large] .hero{height:auto;min-height:clamp(126px,19vh,173px);display:flex;flex-direction:column;padding-bottom:10px}
+html[data-text-size=large] .hero .audio-controls{position:static;order:-1;display:flex;flex-flow:row wrap;justify-content:flex-end;gap:5px;margin:6px 6px 0}
+html[data-text-size=large] .hero .audio-controls .sound{position:static;min-height:44px}
+html[data-text-size=large] .harbor-row{flex-wrap:wrap;justify-content:flex-start;gap:4px 10px}
+html[data-text-size=large] .harbor-row .quiet{min-height:44px;white-space:nowrap}
+html[data-text-size=large] .harbor-row #help{margin-left:0}
+html[data-text-size=large] .title-row,html[data-text-size=large] .readout,html[data-text-size=large] .underboard,html[data-text-size=large] .actions,html[data-text-size=large] .dialog-head{flex-wrap:wrap}
+html[data-text-size=large] .readout .echo-gauge{border-left:0;padding-left:0}
+html[data-text-size=large] .intro-row{flex-direction:column;align-items:stretch}
+html[data-text-size=large] .intro-actions{display:flex;flex-wrap:wrap;gap:6px}
+html[data-text-size=large] .movement{grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(48px,auto)}
+html[data-text-size=large] .movement .hold{grid-column:1/-1;grid-row:2}
+html[data-text-size=large] .actions .quiet,html[data-text-size=large] .next{min-height:44px;height:auto;white-space:normal}
+html[data-text-size=large] button,html[data-text-size=large] .guide-link{overflow-wrap:anywhere}
+/* Reserve room for the instruction so the move controls do not jump between turns. */
+html[data-text-size=large] .instruction-copy{min-height:calc(4 * 1.4em)}

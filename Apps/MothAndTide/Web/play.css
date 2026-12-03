@@ -42,7 +42,7 @@
 .atlas-page .hero-text { padding:10px 0 0 11px; }
 .atlas-page .hero h1 {
   max-width:69%;
-  font-size:clamp(36px,10.4vw,57px);
+  font-size:calc(clamp(36px,10.4vw,57px)*var(--type-display,1));
   border:0;
   border-left:2px solid #cc9468;
   border-image:linear-gradient(#f2d395,#a36b45 63%,#e5b586) 1;
@@ -61,7 +61,7 @@
     filter:drop-shadow(0 1px 0 #593819) drop-shadow(1px 2px 0 #15131c);
   }
 }
-html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
+html:lang(zh) .atlas-page .hero h1 { font-size:calc(clamp(38px,11vw,57px)*var(--type-display,1)); }
 .atlas-page .audio-controls { top:6px; right:6px; gap:5px; }
 .atlas-page .audio-controls .sound {
   min-height:31px;
@@ -106,11 +106,11 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
 .atlas-page .chapter {
   margin-bottom:4px;
   color:#e1ae82;
-  font-size:10px;
+  font-size:calc(10px*var(--type,1));
   letter-spacing:.13em;
 }
 .atlas-page #harbor-name {
-  font-size:clamp(26px,7.4vw,36px);
+  font-size:calc(clamp(26px,7.4vw,36px)*var(--type-display,1));
   line-height:1;
   color:#f2e4cc;
 }
@@ -143,7 +143,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   border:0;
   padding:0;
   color:#e8caab;
-  font:italic 14px/1.23 var(--serif);
+  font:italic calc(14px*var(--type,1))/1.23 var(--serif);
 }
 .atlas-page .story:lang(zh) { font-style:normal; line-height:1.42; }
 
@@ -269,7 +269,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   color:#e6d7c3;
   background:none;
   border:0;
-  font-size:12px;
+  font-size:calc(12px*var(--type,1));
   line-height:1.38;
 }
 .atlas-page .instrument .intro.guided { color:#f7e7c4; }
@@ -293,7 +293,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   min-height:0;
   margin:0;
   color:#dce8bd;
-  font-size:11px;
+  font-size:calc(11px*var(--type,1));
   line-height:1.35;
   padding:2px;
 }
@@ -390,7 +390,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   .atlas-page .hero { height:99px; }
   .atlas-page .hero .portrait { width:115px; bottom:-19px; }
   .harbor-brief { margin:8px 0 7px; }
-  .atlas-page .story { font-size:12px; }
+  .atlas-page .story { font-size:calc(12px*var(--type,1)); }
   .atlas-page .story-row { margin-top:4px; padding-block:4px; }
   .atlas-page .control-deck { margin-top:5px; }
 }
@@ -427,7 +427,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   border-radius:50%;
   background:#5b3f31;
   color:#ffe2ae;
-  font-size:10px;
+  font-size:calc(10px*var(--type,1));
   font-variant-numeric:tabular-nums;
 }
 .atlas-page .instrument[data-feedback="blocked"] + .control-deck .message { color:#f2baa1; }
@@ -440,7 +440,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   border-left:2px solid #d4a474;
   background:linear-gradient(90deg,#a469383f,transparent);
   color:#ffdbab;
-  font-size:11px;
+  font-size:calc(11px*var(--type,1));
   line-height:1.32;
 }
 @media(prefers-reduced-motion:no-preference) {
@@ -508,7 +508,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   border:1px dashed #8e8999;
   border-radius:50%;
   color:#c2b1a2;
-  font-size:14px;
+  font-size:calc(14px*var(--type,1));
 }
 [data-filed="true"] .archive-stamp {
   color:#ffe2b0;
@@ -518,12 +518,12 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   transform:rotate(-8deg);
 }
 .archive-entry-text h4,.archive-entry-text p { margin:0; }
-.archive-entry-text h4 { font:650 12px/1.35 var(--sans); color:#f3dfc4; }
-.archive-entry-text p { margin-top:3px; font:12px/1.45 var(--sans); color:#dfd2c2; }
+.archive-entry-text h4 { font:650 calc(12px*var(--type,1))/1.35 var(--sans); color:#f3dfc4; }
+.archive-entry-text p { margin-top:3px; font:calc(12px*var(--type,1))/1.45 var(--sans); color:#dfd2c2; }
 :is(.commission-list,.relic-list) small {
   color:#ddc7ab;
   font-variant-numeric:tabular-nums;
-  font-size:10px;
+  font-size:calc(10px*var(--type,1));
 }
 
 /* The same etched brass and sea-glass palette carries guidance and story risk. */
@@ -546,7 +546,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   display:block;
   margin-bottom:3px;
   color:#ffcf99;
-  font-size:10px;
+  font-size:calc(10px*var(--type,1));
   font-weight:690;
   letter-spacing:.05em;
 }
@@ -589,7 +589,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
 .anchor-readout {
   margin:3px 0 0;
   padding-inline:9px;
-  font-size:11px;
+  font-size:calc(11px*var(--type,1));
   color:#dcc398;
 }
 .mind-meter {
@@ -602,7 +602,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   border-radius:4px;
   background:linear-gradient(110deg,#493529,#232939 82%);
   color:#ffdbad;
-  font-size:12px;
+  font-size:calc(12px*var(--type,1));
   font-weight:670;
 }
 #mind-gauges { display:flex; gap:7px; }
@@ -616,7 +616,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
 .mind-anchor.filled { background:linear-gradient(125deg,#f7d79f,#a46941); }
 .anchor-readout[data-risk="unreturned"],.mind-meter[data-risk="unreturned"] { color:#ffd3a4; }
 .anchor-readout[data-risk="bound"],.mind-meter[data-risk="bound"] { color:#ffc0ae; }
-.mind-rule { color:#d2c5b9; font-size:12px; line-height:1.45; margin:8px 0 11px; }
+.mind-rule { color:#d2c5b9; font-size:calc(12px*var(--type,1)); line-height:1.45; margin:8px 0 11px; }
 #decision-options .map-item { flex-direction:column; align-items:start; gap:4px; }
 #decision-options .map-item[data-risk="bound"] small { color:#ffb49f; }
 .ending-consequence {
@@ -625,7 +625,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   border-left:2px solid #82533e;
   background:#c9805e3d;
   color:#42251f;
-  font-size:12px;
+  font-size:calc(12px*var(--type,1));
   font-weight:700;
 }
 @media(max-width:360px) {
@@ -661,7 +661,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
 }
 .action-flash img,.action-flash strong { position:relative; }
 .action-flash img { width:37px; height:35px; object-fit:contain; }
-.action-flash strong { font:700 13px/1.1 var(--atl-display); }
+.action-flash strong { font:700 calc(13px*var(--type-display,1))/1.1 var(--atl-display); }
 .action-flash strong:lang(zh) { font-family:var(--atl-han); }
 .action-flash.danger { background:linear-gradient(145deg,#4b3046,#2f263b); color:#ffd9bd; }
 .action-flash[data-event="lamp"] img { filter:drop-shadow(0 0 4px #ffcc6a); }
@@ -683,7 +683,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
 }
 
 .archive-switch { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.archive-switch button { font-size:12px; line-height:1.2; }
+.archive-switch button { font-size:calc(12px*var(--type,1)); line-height:1.2; }
 .replay-list { display:grid; gap:5px; }
 .replay-list .map-item { color:#f3dfc4; }
 .replay-list small { flex-shrink:0; }
@@ -706,7 +706,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   color:#463025;
 }
 .comic-controls .comic-enter { margin-inline-start:auto; }
-.replay-heading { margin:7px 1px 2px; font-size:13px; color:#dfbe98; }
+.replay-heading { margin:7px 1px 2px; font-size:calc(13px*var(--type,1)); color:#dfbe98; }
 
 .chart-key {
   display:inline-flex;
@@ -722,7 +722,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   background:linear-gradient(120deg,#262836f7,#292638f6),var(--atl-etched) center/cover;
   border:1px solid #ba9471;
 }
-#symbol-harbor { margin:1px 0 9px; color:#edc89b; font-size:12px; }
+#symbol-harbor { margin:1px 0 9px; color:#edc89b; font-size:calc(12px*var(--type,1)); }
 #symbol-list { display:grid; gap:6px; }
 #symbol-list article {
   display:grid;
@@ -743,7 +743,7 @@ html:lang(zh) .atlas-page .hero h1 { font-size:clamp(38px,11vw,57px); }
   background:#523c33;
   color:#ffdea3;
 }
-#symbol-list h3,#symbol-list p { margin:0; font-size:12px; }
+#symbol-list h3,#symbol-list p { margin:0; font-size:calc(12px*var(--type,1)); }
 #symbol-list h3 { color:#ffdeb7; }
 #symbol-list p { margin-top:3px; color:#f4e0cb; }
 #symbol-list .mark-lore { color:#d8bcaa; font-family:var(--serif); }
