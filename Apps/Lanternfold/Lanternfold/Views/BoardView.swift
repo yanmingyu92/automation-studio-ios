@@ -57,10 +57,17 @@ struct BoardView: View {
             let step = side / CGFloat(size)
             let corner = max(8, step * 0.18)
             ZStack(alignment: .topLeading) {
-                ForEach(0..<(size * size), id: \.self) { cell in
-                    cellView(cell, step: step)
-                        .frame(width: step, height: step)
-                        .position(x: (CGFloat(cell % size) + 0.5) * step, y: (CGFloat(cell / size) + 0.5) * step)
+                VStack(spacing: 0) {
+                    ForEach(0..<size, id: \.self) { row in
+                        HStack(spacing: 0) {
+                            ForEach(0..<size, id: \.self) { column in
+                                let cell = row * size + column
+                                cellView(cell, step: step)
+                                    .frame(width: step, height: step)
+                                    .id(CellScrollTarget(index: cell))
+                            }
+                        }
+                    }
                 }
                 BoardLines(size: size, regions: session.puzzle.regions, heavy: false)
                     .stroke(Palette.boardLine.opacity(0.18), lineWidth: 1)
@@ -286,6 +293,10 @@ struct BoardView: View {
             Haptics.mark()
         }
     }
+}
+
+struct CellScrollTarget: Hashable {
+    let index: Int
 }
 
 /// VoiceOver actions for one cell; touch input is handled by the board's own gesture.
