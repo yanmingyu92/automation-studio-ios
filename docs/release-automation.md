@@ -131,7 +131,7 @@ Release/local_release.sh submit Lanternfold 7      # review submission for build
 
 ### Merge gate without hosted CI
 
-Hosted runners do not start for this account, so the `iOS CI` workflow cannot gate merges. `Release/ci_local.sh` runs the same steps locally: version checks, static validation, project regeneration with a staleness check, and an unsigned simulator Release build per app. With `--post-status` it records the `local-ci` commit status.
+Hosted runners do not start for this account, so the `iOS CI` workflow cannot gate merges. `Release/ci_local.sh` runs the same steps locally: version checks, static validation, project regeneration with a staleness check, and an unsigned simulator Release build per app. With `--post-status` it records the `local-ci` commit status, including a failure when the pinned XcodeGen cannot be resolved; in that case it stops before any other step and exits 69.
 
 `main` is protected: changes arrive by pull request, and the head commit needs passing `local-ci`, `review`, and `qa` statuses, recorded with `Release/set_status.sh` by the role that did the work. Each status describes one commit and does not carry over to a later push. Every role acts under the owner's GitHub identity, so this separation is a team rule that GitHub cannot enforce; see `.agents/knowledge/bot-team.md`.
 
