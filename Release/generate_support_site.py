@@ -29,6 +29,11 @@ PRIVACY = {
         "Puzzles are generated on your device and the game works fully offline. The app contains no advertising and no third-party analytics.",
         "A progress export is created only when you request it and is saved only to the destination that you choose. Shared results contain only the text shown in the share sheet.",
     ],
+    "MothAndTide": [
+        "Harbor records, the last harbor played, story choices, archive progress, and sound settings are saved on your device in the app's local web storage and are never sent to the developer. Device backups, such as iCloud Backup, can include them. The developer does not operate a game server or account system.",
+        "All puzzles, art, music, and voice recordings are bundled with the app, and the game makes no network requests. The app contains no advertising and no third-party analytics.",
+        "Optional spoken prompts use the speech voices built into iOS on your device. The spoken text is not sent to the developer or any other server.",
+    ],
 }
 
 SUPPORT = {
@@ -54,7 +59,16 @@ SUPPORT = {
         "The daily garden changes at midnight in your device's time zone. A daily garden counts toward your streak only when it is solved on its own day.",
         "Progress is saved on this device and is never sent to the developer. Device backups, such as iCloud Backup, can include it. To keep a separate copy before deleting the app or replacing your device, use Settings, Export progress as JSON. The exported JSON currently cannot be imported back into Lanternfold.",
     ],
+    "MothAndTide": [
+        "The first harbor shows the suggested next step and a four-step guide. Rules opens the chart symbols and the three-harbor guided tour, and Undo and Restart are always available.",
+        "Menus and story text follow your device language: English, Simplified Chinese, or Traditional Chinese. Other languages use English.",
+        "Music, sound effects, and cutscene voice can each be turned off in the game. Progress is saved on this device and is never sent to the developer. Device backups, such as iCloud Backup, can include it. Deleting the app removes its progress from the device, and the game currently has no progress export.",
+    ],
 }
+
+
+# Apps without a data export; their privacy page must not offer one.
+NO_EXPORT = {"MothAndTide"}
 
 
 def page(title, body):
@@ -83,20 +97,32 @@ def main():
         slug = name.lower()
         directory = OUTPUT / slug
         directory.mkdir(exist_ok=True)
+        if app["product_ids"]:
+            privacy_purchases = "<h2>Purchases</h2><p>App Store purchases and subscriptions are processed by Apple. The developer receives transaction status needed to provide purchased features, not your full payment-card details.</p>"
+        else:
+            privacy_purchases = "<h2>Purchases</h2><p>The app has no in-app purchases. Any App Store purchase of the app is processed by Apple, and the app does not receive your payment details.</p>"
+        if app["product_ids"] or app["required_usage_keys"] or name not in NO_EXPORT:
+            privacy_choices = "<h2>Your choices</h2><p>You can revoke system permissions in iOS Settings, export supported data, and delete local data by deleting the app. Deleting the app can permanently delete local data that has not been exported.</p>"
+        else:
+            privacy_choices = "<h2>Your choices</h2><p>The app requests no system permissions. You can delete its local data by deleting the app; this permanently removes progress from the device, because the app has no export.</p>"
         privacy_items = "".join(f"<li>{html.escape(item)}</li>" for item in PRIVACY[name])
         privacy_body = f"""<section><h1>{html.escape(name)} Privacy Policy</h1>
 <p>{html.escape(name)} is designed to work without a developer-operated account, advertising SDK, or third-party analytics service.</p>
 <ul>{privacy_items}</ul>
-<h2>Purchases</h2><p>App Store purchases and subscriptions are processed by Apple. The developer receives transaction status needed to provide purchased features, not your full payment-card details.</p>
+{privacy_purchases}
 <h2>Support data</h2><p>If you contact support, information that you choose to include in that message is used only to investigate and respond to your request. Do not include private reports, health data, documents, recordings, or API tokens.</p>
-<h2>Your choices</h2><p>You can revoke system permissions in iOS Settings, export supported data, and delete local data by deleting the app. Deleting the app can permanently delete local data that has not been exported.</p>
+{privacy_choices}
 <h2>Policy updates</h2><p>Material changes will be reflected on this page before the corresponding app release.</p></section>"""
         (directory / "privacy.html").write_text(page(f"{name} Privacy", privacy_body), encoding="utf-8")
+        if app["product_ids"]:
+            purchase_help = "<h2>Purchases</h2><p>Use Restore Purchases in the app with the Apple Account used for the original purchase. Subscription management and refunds are handled through your Apple Account.</p>"
+        else:
+            purchase_help = "<h2>Purchases</h2><p>This app has no in-app purchases. If you bought the app on the App Store, download it again from the purchase history of the Apple Account you used. Refunds are handled through your Apple Account.</p>"
         support_items = "".join(f"<li>{html.escape(item)}</li>" for item in SUPPORT[name])
         contact_url = html.escape(config["support_contact_url"], quote=True)
         support_body = f"""<section><h1>{html.escape(name)} Support</h1>
 <h2>Troubleshooting</h2><ul>{support_items}</ul>
-<h2>Purchases</h2><p>Use Restore Purchases in the app with the Apple Account used for the original purchase. Subscription management and refunds are handled through your Apple Account.</p>
+{purchase_help}
 <h2>Contact</h2><p>Open a <a href="{contact_url}">GitHub support issue</a> and include the app version, iOS version, and steps to reproduce the problem. Do not include private reports, health data, documents, recordings, passwords, or API tokens.</p>
 <h2>Terms</h2><p>The <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Apple Standard End User License Agreement</a> applies unless a different agreement is supplied with the app.</p></section>"""
         (directory / "support.html").write_text(page(f"{name} Support", support_body), encoding="utf-8")

@@ -1,0 +1,152 @@
+.guide-page {
+  background: radial-gradient(ellipse at 50% 10%, #473552, transparent 650px), #211b30;
+  background-repeat: no-repeat;
+  color: #f6e8d5;
+}
+
+.guide-shell {
+  max-width: 486px;
+  min-height: 100dvh;
+  margin: auto;
+  padding: 0 clamp(12px, 4.6vw, 24px) max(18px, env(safe-area-inset-bottom));
+}
+
+.guide-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f1bd99;
+  text-underline-offset: 4px;
+}
+
+.guide-header {
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(88px, 15vh, 140px);
+  padding: 0 11px 10px;
+  border-bottom: 1px solid #8e6373;
+  background:
+    linear-gradient(90deg, #241a33 4%, #241a33aa 46%, transparent 79%),
+    url(../moth_courier.png) right 7px top -23px / auto 218px no-repeat,
+    url(../harbor_panorama.png) 65% 50% / cover;
+}
+
+.guide-header h1 {
+  position: relative;
+  max-width: 62%;
+  margin: 0;
+  color: #f7d7a9;
+  font-size: calc(clamp(28px, 8vw, 47px)*var(--type-display,1));
+  letter-spacing: -.045em;
+  line-height: .97;
+}
+
+.guide-lessons {
+  display: flex;
+  gap: 6px;
+  padding: 6px 0 4px;
+  margin-bottom: 9px;
+}
+
+.guide-lessons button {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 40px;
+  border: 1px solid #725b7a;
+  border-radius: 5px;
+  background: #2c263c;
+  color: #e7cee6;
+  font-weight: 650;
+}
+
+.guide-lessons button[aria-current="step"] {
+  border-color: #efb48e;
+  color: #ffe5bc;
+  background: #533b49;
+}
+
+.guide-lessons button:disabled {
+  opacity: .5;
+}
+
+.lesson-intro {
+  margin: 6px 0 10px;
+  color: #e1c7dd;
+}
+
+.guide-instrument {
+  padding: 8px;
+  border: 1px solid #785c76;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #362a46, #282138);
+}
+
+.guide-instrument .board {
+  grid-auto-rows: clamp(27px, 5.3vh, 47px);
+}
+
+.guide-legend {
+  display: flex;
+  gap: 8px;
+  padding-top: 6px;
+  color: #dbcbdb;
+  font-size: calc(12px*var(--type,1));
+}
+
+.guide-legend > span:last-child {
+  margin-left: auto;
+}
+
+.guide-hint {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  margin: 10px 0;
+  padding: 8px 9px;
+  border-left: 2px solid #dfd68b;
+  background: #e4c78119;
+  color: #fbebc9;
+  font-size: calc(13px*var(--type,1));
+}
+
+.guide-hint.is-complete {
+  border-color: #a6e2bd;
+  color: #d5fbdf;
+}
+
+.guide-page .tile.guided-target,
+.guide-page .movement .guided-control {
+  outline: 2px solid #efe397;
+  outline-offset: -2px;
+}
+
+.guide-actions {
+  display: flex;
+  align-items: center;
+  margin-top: 5px;
+}
+
+.guide-actions .quiet {
+  min-height: 44px;
+}
+
+.guide-continue {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid #d2a686;
+  border-radius: 5px;
+  color: #282033;
+  background: #f6d6a5;
+  font-weight: 650;
+}
+
+@media (max-height: 660px) {
+  .guide-header {
+    min-height: 76px;
+  }
+  .guide-instrument .board {
+    grid-auto-rows: 27px;
+  }
+}

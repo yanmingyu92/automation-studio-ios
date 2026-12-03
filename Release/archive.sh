@@ -6,7 +6,7 @@ XCODEGEN="$ROOT/.tools/XcodeGen/bin/xcodegen"
 DESTINATION="$ROOT/DerivedData"
 
 usage() {
-    echo "Usage: $0 <FieldReport|BarbellLedger|DocKeeper|Lanternfold|all> [DevelopmentTeamID] [--allow-provisioning-updates]" >&2
+    echo "Usage: $0 <FieldReport|BarbellLedger|DocKeeper|Lanternfold|MothAndTide|all> [DevelopmentTeamID] [--allow-provisioning-updates]" >&2
     echo "Provisioning updates are opt-in; automatic device registration is never enabled." >&2
 }
 
@@ -36,7 +36,7 @@ if ! command -v xcodebuild >/dev/null 2>&1 || ! xcodebuild -version >/dev/null 2
 fi
 
 if [[ "$1" == "all" ]]; then
-    apps=(FieldReport BarbellLedger DocKeeper Lanternfold)
+    apps=(FieldReport BarbellLedger DocKeeper Lanternfold MothAndTide)
 else
     apps=("$1")
 fi

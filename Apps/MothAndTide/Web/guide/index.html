@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#211b30">
+  <title>Courier lessons</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+  <link rel="stylesheet" href="../art.css">
+  <script src="../zh-hant.js" defer></script>
+  <script src="../i18n.js" defer></script>
+  <script src="../rules.js" defer></script>
+  <script src="guide-levels.js" defer></script>
+  <script src="../cutscene-data.js" defer></script>
+  <script src="../dub-data.js" defer></script>
+  <script src="../dub.js" defer></script>
+  <script src="../voice.js" defer></script>
+  <script src="../levels.js" defer></script>
+  <script src="../narrative.js" defer></script>
+  <script src="../replay.js" defer></script>
+  <script src="../cinematics.js" defer></script>
+  <script src="../cue-bank.js" defer></script>
+  <script src="../sound.js" defer></script>
+  <script src="guide.js" defer></script>
+</head>
+<body class="guide-page">
+  <main class="guide-shell">
+    <a class="guide-back" id="back" href="../index.html">← Back to the atlas</a>
+    <header class="guide-header">
+      <h1 id="title">Courier lessons</h1>
+    </header>
+    <nav id="lessons" class="guide-lessons" aria-label="Lessons"></nav>
+    <section aria-labelledby="lesson-name">
+      <h2 id="lesson-name"></h2>
+      <p id="lesson-intro" class="lesson-intro"></p>
+      <details id="lesson-film" class="lesson-film">
+        <summary id="lesson-film-label">▶ Scene</summary>
+        <canvas id="lesson-cinema" class="cinema" width="960" height="600" aria-hidden="true" hidden></canvas>
+        <p id="lesson-subtitle" class="cinema-subtitle" role="status" aria-atomic="true"></p>
+      </details>
+      <div class="guide-instrument">
+        <div class="readout">
+          <div><span id="tide-label" class="label">Tide</span> <strong id="tide"></strong> <span id="next-tide"></span></div>
+          <div><span id="echo-label" class="label">Echo</span> <strong id="echo"></strong></div>
+        </div>
+        <div id="board" class="board" aria-label="Harbor board"></div>
+        <div class="guide-legend">
+          <span><b class="legend-courier">✦</b> <span id="courier-legend">Courier</span></span>
+          <span><b class="legend-echo">◇</b> <span id="echo-legend">Echo</span></span>
+          <span id="turns"></span>
+        </div>
+      </div>
+      <p id="hint" class="guide-hint" role="status" aria-live="polite"></p>
+      <div id="controls" class="movement" aria-label="Movement controls">
+        <button type="button" data-action="3">←</button>
+        <button type="button" data-action="0">↑</button>
+        <button type="button" data-action="4" class="hold">◌ Hold</button>
+        <button type="button" data-action="2">↓</button>
+        <button type="button" data-action="1">→</button>
+      </div>
+      <div class="guide-actions">
+        <button id="undo" class="quiet" type="button">↶ Undo</button>
+        <button id="restart" class="quiet" type="button">↺ Restart</button>
+        <button id="next" class="guide-continue" type="button" hidden>Next lesson →</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

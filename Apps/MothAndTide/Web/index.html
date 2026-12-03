@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111e22">
+<title>Siltmoth’s Lantern Atlas</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="art.css">
+<link rel="stylesheet" href="play.css">
+<script src="levels.js" defer></script>
+<script src="rules.js" defer></script>
+<script src="music.js" defer></script>
+<script src="zh-hant.js" defer></script>
+<script src="i18n.js" defer></script>
+<script src="narrative.js" defer></script>
+<script src="story.js" defer></script>
+<script src="relic-data.js" defer></script>
+<script src="archive.js" defer></script>
+<script src="cutscene-data.js" defer></script>
+<script src="dub-data.js" defer></script>
+<script src="dub.js" defer></script>
+<script src="voice.js" defer></script>
+<script src="guide/guide-levels.js" defer></script>
+<script src="replay.js" defer></script>
+<script src="cinematics.js" defer></script>
+<script src="cue-bank.js" defer></script>
+<script src="sound.js" defer></script>
+<script src="feedback.js" defer></script>
+<script src="symbols.js" defer></script>
+<script src="game.js" defer></script>
+</head>
+<body class="atlas-page">
+<main class="shell">
+  <header class="hero">
+    <img class="portrait" src="Art/portrait_header.png" alt="" width="540" height="449">
+    <div class="hero-text">
+      <h1><span id="title-name">Siltmoth’s</span><br id="title-break"><i id="title-subtitle">Lantern Atlas</i></h1>
+    </div>
+    <div class="audio-controls">
+      <button id="sound" class="quiet sound" type="button" aria-pressed="true">Sound on</button>
+      <button id="music" class="quiet sound" type="button" aria-pressed="true" hidden>Music on</button>
+    </div>
+  </header>
+  <section class="play" aria-labelledby="harbor-name">
+    <nav class="harbor-row" aria-label="Harbors">
+      <button id="harbors" class="quiet harbor-picker" type="button" aria-haspopup="dialog">Harbors <span>⌄</span></button>
+      <button id="watch" class="quiet watch" type="button" aria-haspopup="dialog">▶ Scene</button>
+      <button id="archive" class="quiet archive-tab" type="button" aria-haspopup="dialog"><span id="archive-label">Archive</span><span id="archive-count" aria-hidden="true"></span></button>
+      <button id="help" class="quiet" type="button" aria-label="How to play" aria-haspopup="dialog">Rules</button>
+    </nav>
+    <header class="harbor-brief">
+      <div class="title-row">
+        <div><p id="chapter" class="chapter"></p><h2 id="harbor-name"></h2></div>
+        <div id="lights" class="lights"></div>
+      </div>
+      <div class="story-row"><p id="story" class="story"></p></div>
+      <p id="anchor-readout" class="anchor-readout" hidden></p>
+    </header>
+    <div id="instrument" class="instrument">
+      <div class="readout">
+        <div class="tide-gauge">
+          <span id="tide-hourglass" class="tide-hourglass" aria-hidden="true"><span></span></span>
+          <span><span id="tide-label" class="label">Tide</span> <strong id="tide"></strong> <span class="next-tide" id="next-tide"></span></span>
+        </div>
+        <div class="echo-gauge">
+          <span id="echo-marks" class="echo-marks" aria-hidden="true"></span>
+          <span><span id="echo-label" class="label">Echo</span> <strong id="lag"></strong></span>
+        </div>
+      </div>
+      <div class="intro-row">
+        <div class="instruction-copy"><span id="guide-step" hidden></span><p id="intro" class="intro" aria-live="polite"></p></div>
+        <div class="intro-actions">
+          <button id="first-step" type="button" class="next" hidden></button>
+          <a id="start-guide" class="guide-link" href="guide/index.html" hidden>Play guide →</a>
+        </div>
+      </div>
+      <div class="board-stage">
+        <div id="board" class="board" aria-label="Harbor board"></div>
+        <div id="action-flash" class="action-flash" aria-hidden="true" hidden>
+          <img alt="" width="44" height="44"><strong></strong>
+        </div>
+      </div>
+      <div class="underboard">
+        <button id="chart-key" class="legend chart-key" type="button" aria-haspopup="dialog"><b class="legend-courier">✦</b> <span id="courier-legend">Courier</span> <b class="legend-echo">◇</b> <span id="echo-legend">Echo</span><span aria-hidden="true">⌄</span></button>
+        <div><span id="turns">0</span> <span id="par"></span></div>
+      </div>
+    </div>
+    <div class="control-deck">
+      <div id="movement" class="movement" aria-label="Movement controls" aria-describedby="intro">
+        <button aria-label="Move left" data-move="3" type="button">←</button>
+        <button aria-label="Move up" data-move="0" type="button">↑</button>
+        <button aria-label="Wait one turn" data-move="4" type="button" class="hold">◌ Hold</button>
+        <button aria-label="Move down" data-move="2" type="button">↓</button>
+        <button aria-label="Move right" data-move="1" type="button">→</button>
+      </div>
+      <div class="actions">
+        <button id="undo" class="quiet" type="button">↶ Undo</button>
+        <button id="letters" class="quiet" type="button" aria-haspopup="dialog">Letters</button>
+        <button id="restart" class="quiet" type="button">↺ Restart</button>
+        <button id="story-choice" class="quiet decision-entry" type="button" hidden>Decision</button>
+        <button id="continue" class="next" type="button" hidden>Next harbor →</button>
+      </div>
+      <div class="status-line">
+        <div id="mail-objective" class="mail-objective" hidden></div>
+        <div id="message" role="status" class="message"></div>
+        <div id="archive-notice" role="status" hidden></div>
+      </div>
+    </div>
+  </section>
+</main>
+<dialog id="map" aria-labelledby="map-title">
+  <div class="dialog-head"><h2 id="map-title">Harbors</h2><button id="close-map" class="quiet" type="button">Close</button></div>
+  <p id="map-progress" class="map-progress"></p>
+  <div id="harbor-list"></div>
+</dialog>
+<dialog id="symbol-book" aria-labelledby="symbol-title">
+  <div class="dialog-head"><h2 id="symbol-title">Chart marks</h2><button id="close-symbols" class="quiet" type="button">Close</button></div>
+  <p id="symbol-harbor"></p>
+  <div id="symbol-list"></div>
+</dialog>
+<dialog id="instructions" aria-labelledby="instructions-title">
+  <div class="dialog-head"><h2 id="instructions-title">How to play</h2><button id="close-help" class="quiet" type="button">Close</button></div>
+  <div id="rules-content" class="journal"></div>
+  <div class="guide-actions">
+    <a id="open-guide" class="guide-link" href="guide/index.html">Play guide →</a>
+    <button id="toggle-guide" class="map-item" type="button">Hide first-harbor guide</button>
+    <button id="toggle-voice" class="map-item" type="button" aria-pressed="false" hidden>System voice off</button>
+    <a id="open-privacy" class="guide-link" href="#privacy-policy">Privacy policy</a>
+  </div>
+</dialog>
+<dialog id="privacy-policy" aria-labelledby="privacy-title">
+  <div class="dialog-head">
+    <h2 id="privacy-title">Privacy policy</h2>
+    <button id="close-privacy" class="quiet" type="button">Close</button>
+  </div>
+  <div id="privacy-copy" class="journal"></div>
+</dialog>
+<dialog id="letter-book" aria-labelledby="letter-book-title">
+  <div class="dialog-head"><h2 id="letter-book-title">Dead letters</h2><button id="close-letters" class="quiet" type="button">Close</button></div>
+  <div id="letter-list" class="journal"></div>
+</dialog>
+<dialog id="archive-book" aria-labelledby="archive-title">
+  <div class="dialog-head"><h2 id="archive-title">Seal archive</h2><button id="close-archive" class="quiet" type="button">Close</button></div>
+  <div class="archive-switch">
+    <button id="relic-title" type="button" aria-controls="relic-list" aria-pressed="true"></button>
+    <button id="commission-title" type="button" aria-controls="commission-list" aria-pressed="false"></button>
+    <button id="replay-title" type="button" aria-controls="replay-list" aria-pressed="false"></button>
+  </div>
+  <div id="relic-list" class="relic-list"></div>
+  <div id="commission-list" class="commission-list" hidden></div>
+  <div id="replay-list" class="replay-list" hidden></div>
+</dialog>
+<dialog id="comic" class="comic" aria-labelledby="comic-title">
+  <div class="comic-card">
+    <header class="comic-head">
+      <p id="comic-chapter"></p>
+      <h2 id="comic-title"></h2>
+    </header>
+    <div class="comic-media">
+    <canvas id="comic-cinema" class="cinema" width="960" height="600" aria-hidden="true" hidden></canvas>
+    <div class="comic-frames" aria-hidden="true">
+      <div class="comic-panel landscape"><div class="frame-ink"></div><div class="rays"></div><div class="sky-eye"></div></div>
+      <div class="comic-panel courier"><div class="frame-ink"></div></div>
+      <div class="comic-panel lantern"><div class="frame-ink"></div><div class="rays"></div></div>
+    </div>
+    </div>
+    <p id="comic-subtitle" class="cinema-subtitle" role="status" aria-atomic="true"></p>
+    <p id="comic-caption" class="comic-caption"></p>
+    <p id="ending-consequence" class="ending-consequence" hidden></p>
+    <div class="comic-controls">
+      <button id="restart-comic" class="quiet" type="button">↺ Replay</button>
+      <button id="comic-voice" class="quiet" type="button" aria-pressed="true">English voice on</button>
+      <button id="close-comic" class="comic-enter" type="button">Enter harbor →</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="decision-card" aria-labelledby="decision-title">
+  <div class="dialog-head"><h2 id="decision-title">Story decision</h2><button id="close-decision" class="quiet" type="button">Close</button></div>
+  <div id="mind-meter" class="mind-meter" role="status">
+    <span id="mind-readout"></span><span id="mind-gauges" aria-hidden="true"></span>
+  </div>
+  <p id="mind-rule" class="mind-rule"></p>
+  <p id="decision-prompt" class="decision-prompt"></p>
+  <div id="decision-options"></div>
+  <div id="decision-media" class="decision-media" hidden><canvas id="decision-cinema" class="cinema" width="960" height="600" aria-hidden="true" hidden></canvas></div>
+  <p id="decision-subtitle" class="cinema-subtitle" role="status" aria-atomic="true"></p>
+  <p id="decision-reply" role="status" hidden></p>
+</dialog>
+<audio id="score" loop preload="none"></audio>
+</body>
+</html>
