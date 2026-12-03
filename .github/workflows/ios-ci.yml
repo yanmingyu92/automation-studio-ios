@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [FieldReport, BarbellLedger, DocKeeper, Lanternfold]
+        app: [FieldReport, BarbellLedger, DocKeeper, Lanternfold, MothAndTide]
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Select Xcode

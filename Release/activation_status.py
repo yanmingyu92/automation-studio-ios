@@ -43,6 +43,12 @@ RUNTIME_REQUIREMENTS = {
         "storekit_sandbox": "Complete and restore the Full Garden purchase in Sandbox",
         "screenshots": "Capture and review App Store screenshots from the running app",
     },
+    "MothAndTide": {
+        "physical_gameplay": "Clear harbors 1, 2 and 9, a dead-letter route, and a branch choice on a physical device with the network off",
+        "accessibility": "Verify VoiceOver board cell actions and the largest Dynamic Type size on device",
+        "offline_audio_voice": "Verify music, sound effects, bundled English voice and on-device voice fallback on device, including silent mode",
+        "screenshots": "Capture and review App Store screenshots from the running app",
+    },
 }
 
 

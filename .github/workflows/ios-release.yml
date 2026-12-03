@@ -7,7 +7,7 @@ on:
         description: App to release, or all ready apps for beta only
         required: true
         type: choice
-        options: [all, FieldReport, BarbellLedger, DocKeeper, Lanternfold]
+        options: [all, FieldReport, BarbellLedger, DocKeeper, Lanternfold, MothAndTide]
       stage:
         description: Upload TestFlight or submit an existing build for review
         required: true
@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [FieldReport, BarbellLedger, DocKeeper, Lanternfold]
+        app: [FieldReport, BarbellLedger, DocKeeper, Lanternfold, MothAndTide]
     concurrency:
       group: ios-release-${{ matrix.app }}
       cancel-in-progress: false

@@ -74,6 +74,20 @@
       "app_store_url": "https://apps.apple.com/app/id6834954005",
       "support_url": "https://yanmingyu92.github.io/automation-studio-ios/lanternfold/support.html",
       "privacy_url": "https://yanmingyu92.github.io/automation-studio-ios/lanternfold/privacy.html"
+    },
+    {
+      "name": "MothAndTide",
+      "path": "Apps/MothAndTide",
+      "scheme": "MothAndTide",
+      "bundle_id": "com.automationstudio.mothandtide",
+      "sku": "mothandtide-ios",
+      "primary_category": "Games",
+      "secondary_category": "Puzzle",
+      "product_ids": [],
+      "required_usage_keys": [],
+      "app_store_url": null,
+      "support_url": "https://yanmingyu92.github.io/automation-studio-ios/mothandtide/support.html",
+      "privacy_url": "https://yanmingyu92.github.io/automation-studio-ios/mothandtide/privacy.html"
     }
   ]
 }
