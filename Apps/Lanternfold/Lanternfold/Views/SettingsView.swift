@@ -110,7 +110,7 @@ struct SettingsView: View {
             } header: {
                 Text("Your data")
             } footer: {
-                Text("Puzzles, times and streaks are stored only on this device. Deleting the app deletes them.")
+                Text("Puzzles, times and streaks are saved on this device and are never sent to us. Device backups, such as iCloud Backup, can include them.")
             }
 
             Section("About") {

@@ -52,7 +52,7 @@ SUPPORT = {
     "Lanternfold": [
         "Every garden has exactly one solution. If you are stuck, the Hint button explains the next logical step, and it also points out a misplaced lantern or mark.",
         "The daily garden changes at midnight in your device's time zone. A daily garden counts toward your streak only when it is solved on its own day.",
-        "Progress is stored only on this device. Use Settings, Export progress to create JSON for data retention before deleting the app or replacing your device. The exported JSON currently cannot be imported back into Lanternfold.",
+        "Progress is saved on this device and is never sent to the developer. Device backups, such as iCloud Backup, can include it. To keep a separate copy before deleting the app or replacing your device, use Settings, Export progress as JSON. The exported JSON currently cannot be imported back into Lanternfold.",
     ],
 }
 
