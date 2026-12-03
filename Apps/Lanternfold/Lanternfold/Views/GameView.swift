@@ -26,9 +26,14 @@ struct GameView: View {
     @AppStorage("lastReviewRequest") private var lastReviewRequest = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.displayScale) private var displayScale
 
     private enum ScrollTarget: Hashable {
         case board
+    }
+
+    private enum BoardViewport: Hashable {
+        case coordinateSpace
     }
 
     var body: some View {
@@ -216,28 +221,22 @@ struct GameView: View {
                     ScrollView([.horizontal, .vertical]) {
                         BoardView(session: session, interactive: !isPanningBoard)
                             .frame(width: side, height: side)
+                            .background {
+                                GeometryReader { geometry in
+                                    Color.clear
+                                        .onChange(of: hintRevealRequest, initial: true) {
+                                            let frame = geometry.frame(in: .named(BoardViewport.coordinateSpace))
+                                            revealHint(session, scroll: scroll, boardFrame: frame, viewport: viewport)
+                                        }
+                                }
+                                .accessibilityHidden(true)
+                                .allowsHitTesting(false)
+                            }
                     }
                     .frame(width: viewport, height: viewport)
+                    .coordinateSpace(name: BoardViewport.coordinateSpace)
                     .scrollDisabled(!isPanningBoard)
                     .scrollIndicators(.visible)
-                    .onChange(of: hintRevealRequest, initial: true) {
-                        guard let hint = session.hint, let first = hint.targets.min() else { return }
-                        let size = session.puzzle.size
-                        let step = side / CGFloat(size)
-                        var cells = hint.targets
-                        if let clueCell = hint.clueCell {
-                            cells.insert(clueCell)
-                        }
-                        let rows = cells.map { $0 / size }
-                        let columns = cells.map { $0 % size }
-                        let row = hintAlignment(for: rows, fallback: first / size, viewport: viewport, step: step)
-                        let column = hintAlignment(for: columns, fallback: first % size, viewport: viewport, step: step)
-                        let focus = CellScrollTarget(index: row.index * size + column.index)
-                        let anchor = UnitPoint(x: column.anchor, y: row.anchor)
-                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-                            scroll.scrollTo(focus, anchor: anchor)
-                        }
-                    }
                 }
             } else {
                 BoardView(session: session)
@@ -248,6 +247,37 @@ struct GameView: View {
             if let solvedAt, !reduceMotion {
                 Fireflies(start: solvedAt)
             }
+        }
+    }
+
+    private func revealHint(_ session: GameSession, scroll: ScrollViewProxy, boardFrame: CGRect, viewport: CGFloat) {
+        guard let hint = session.hint, let first = hint.targets.min(), boardFrame.width > 0 else { return }
+        let size = session.puzzle.size
+        let step = boardFrame.width / CGFloat(size)
+        var cells = hint.targets
+        if let clueCell = hint.clueCell {
+            cells.insert(clueCell)
+        }
+        let roundingTolerance = 0.5 / displayScale
+        let visible = CGRect(x: 0, y: 0, width: viewport, height: viewport)
+            .insetBy(dx: -roundingTolerance, dy: -roundingTolerance)
+        let alreadyVisible = cells.allSatisfy { cell in
+            visible.contains(CGRect(
+                x: boardFrame.minX + CGFloat(cell % size) * step,
+                y: boardFrame.minY + CGFloat(cell / size) * step,
+                width: step,
+                height: step
+            ))
+        }
+        guard !alreadyVisible else { return }
+        let rows = cells.map { $0 / size }
+        let columns = cells.map { $0 % size }
+        let row = hintAlignment(for: rows, fallback: first / size, viewport: viewport, step: step)
+        let column = hintAlignment(for: columns, fallback: first % size, viewport: viewport, step: step)
+        let focus = CellScrollTarget(index: row.index * size + column.index)
+        let anchor = UnitPoint(x: column.anchor, y: row.anchor)
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+            scroll.scrollTo(focus, anchor: anchor)
         }
     }
 
