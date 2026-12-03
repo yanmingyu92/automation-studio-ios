@@ -221,15 +221,19 @@ struct GameView: View {
                     .onChange(of: session.hint) { _, hint in
                         guard let hint, let first = hint.targets.min() else { return }
                         let size = session.puzzle.size
-                        let contextStones = hint.context.filter { session.isStone($0) }
-                        let cells = hint.targets.union(contextStones)
+                        let step = side / CGFloat(size)
+                        var cells = hint.targets
+                        if let clueCell = hint.clueCell {
+                            cells.insert(clueCell)
+                        }
                         let rows = cells.map { $0 / size }
                         let columns = cells.map { $0 % size }
-                        let row = centralIndex(in: rows, viewport: viewport, step: side / CGFloat(size))
-                        let column = centralIndex(in: columns, viewport: viewport, step: side / CGFloat(size))
-                        let focus = row.flatMap { row in column.map { row * size + $0 } } ?? first
+                        let row = hintAlignment(for: rows, fallback: first / size, viewport: viewport, step: step)
+                        let column = hintAlignment(for: columns, fallback: first % size, viewport: viewport, step: step)
+                        let focus = CellScrollTarget(index: row.index * size + column.index)
+                        let anchor = UnitPoint(x: column.anchor, y: row.anchor)
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-                            scroll.scrollTo(CellScrollTarget(index: focus), anchor: .center)
+                            scroll.scrollTo(focus, anchor: anchor)
                         }
                     }
                 }
@@ -245,12 +249,19 @@ struct GameView: View {
         }
     }
 
-    /// Finds a cell center that shows every relevant row or column, when they fit.
-    private func centralIndex(in indices: [Int], viewport: CGFloat, step: CGFloat) -> Int? {
-        guard let first = indices.min(), let last = indices.max() else { return nil }
+    private func hintAlignment(
+        for indices: [Int], fallback: Int, viewport: CGFloat, step: CGFloat
+    ) -> (index: Int, anchor: CGFloat) {
+        guard let first = indices.min(), let last = indices.max(),
+              CGFloat(last - first + 1) * step <= viewport else {
+            return (fallback, 0.5)
+        }
         let center = (first + last) / 2
-        let furthest = max(center - first, last - center)
-        return (CGFloat(furthest) + 0.5) * step <= viewport / 2 ? center : nil
+        guard !(first + last).isMultiple(of: 2) else { return (center, 0.5) }
+        // Align the same fractional point in the reference cell and viewport.
+        // Place their alignment point left of center to reveal a half cell more on the right.
+        let halfCellShift = (step / 2) / (viewport - step)
+        return (center, 0.5 - halfCellShift)
     }
 
     private var panningControl: some View {

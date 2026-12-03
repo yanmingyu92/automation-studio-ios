@@ -11,6 +11,8 @@ struct ActiveHint: Equatable {
     let message: String
     /// Cells that explain the step (a row, a plot, a stone's surroundings).
     let context: Set<Int>
+    /// The numbered stone named in the explanation, if any.
+    let clueCell: Int?
     /// Cells the step changes.
     let targets: Set<Int>
     let lanterns: [Int]
@@ -233,14 +235,14 @@ final class GameSession {
         if let cell = wrongLanterns.first {
             return ActiveHint(
                 message: "This lantern cannot stay here. Take it away and look again.",
-                context: [], targets: [cell], lanterns: [], crosses: [], clears: [cell]
+                context: [], clueCell: nil, targets: [cell], lanterns: [], crosses: [], clears: [cell]
             )
         }
         let wrongCrosses = marks.indices.filter { marks[$0] == .cross && solutionCells.contains($0) }
         if let cell = wrongCrosses.first {
             return ActiveHint(
                 message: "This cell was ruled out too early. Clear the mark.",
-                context: [], targets: [cell], lanterns: [], crosses: [], clears: [cell]
+                context: [], clueCell: nil, targets: [cell], lanterns: [], crosses: [], clears: [cell]
             )
         }
 
@@ -255,23 +257,26 @@ final class GameSession {
             let cell = solutionCells.sorted().first { marks[$0] != .lantern } ?? 0
             return ActiveHint(
                 message: "A lantern belongs here.",
-                context: [], targets: [cell], lanterns: [cell], crosses: [], clears: []
+                context: [], clueCell: nil, targets: [cell], lanterns: [cell], crosses: [], clears: []
             )
         }
 
         let message: String
         var context = Set<Int>()
+        var clueCell: Int?
         switch step.reason {
         case .single(let unit):
             context = Set(topology.units[unit])
             message = "Only one cell is left for a lantern in \(name(ofUnit: unit))."
         case .stoneNeedsAll(let index):
             let stone = topology.stones[index]
+            clueCell = stone.cell
             context = Set(topology.neighbors[stone.cell]).union([stone.cell])
             let missing = step.lanterns.count
             message = "This stone still needs \(missing) \(missing == 1 ? "lantern" : "lanterns"), and exactly that many open cells touch it."
         case .stoneFull(let index):
             let stone = topology.stones[index]
+            clueCell = stone.cell
             context = Set(topology.neighbors[stone.cell]).union([stone.cell])
             message = stone.clue == 0
                 ? "This stone shows 0, so no lantern may touch it."
@@ -286,6 +291,7 @@ final class GameSession {
                 message = "A lantern here would leave \(name(ofUnit: unit)) with no room for its own lantern."
             case .stone(let index):
                 let stone = topology.stones[index]
+                clueCell = stone.cell
                 context = Set(topology.neighbors[stone.cell]).union([stone.cell])
                 message = "A lantern here would make this stone's number impossible."
             case .clash:
@@ -295,6 +301,7 @@ final class GameSession {
         return ActiveHint(
             message: message,
             context: context,
+            clueCell: clueCell,
             targets: Set(step.lanterns + step.eliminated),
             lanterns: step.lanterns,
             crosses: step.eliminated,
