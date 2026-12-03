@@ -38,7 +38,13 @@ if [[ "$post_status" == true && -n "$(git status --porcelain)" ]]; then
     exit 70
 fi
 
-resolve_xcodegen || exit 69
+if ! resolve_xcodegen; then
+    echo "LOCAL CI FAILED: XcodeGen setup" >&2
+    if [[ "$post_status" == true ]]; then
+        Release/set_status.sh local-ci failure "Failed: XcodeGen setup (expected $XCODEGEN_VERSION)"
+    fi
+    exit 69
+fi
 step "versions" python3 Release/version.py all check
 step "static validation" python3 Release/validate_release.py --require-xcode
 step "fastlane configuration" bundle exec fastlane ios versions
