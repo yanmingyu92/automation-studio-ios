@@ -20,7 +20,7 @@ for argument in "$@"; do
     esac
 done
 if [[ ${#apps[@]} -eq 0 ]]; then
-    apps=(FieldReport BarbellLedger DocKeeper Lanternfold)
+    apps=(FieldReport BarbellLedger DocKeeper Lanternfold MothAndTide)
 fi
 
 failures=()
