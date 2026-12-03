@@ -11,6 +11,7 @@
 		22F3384CDA4F075DAD09F29F /* NarrationVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CCC8C757EB46278940F0F18 /* NarrationVoice.swift */; };
 		254439997FC0BEC10CBAA5F9 /* MothAndTideApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E08ADAABD916DA6A9901E631 /* MothAndTideApp.swift */; };
 		317DF74930EF54C9837DB61E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CDDCB452F05088FF02943C9D /* Assets.xcassets */; };
+		39169EA14824585CD54CEC0F /* BundledGameContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C5EBE08D1D9C884E4F7948E /* BundledGameContent.swift */; };
 		5E1FB67C5D4DABA063454156 /* GameWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 984DF2B271CE24F288B28DE3 /* GameWebView.swift */; };
 		5EEFF567068A5E1C06BBB7EE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C4030F025013F8D3E63DF0AE /* PrivacyInfo.xcprivacy */; };
 		75BD88ACF38DDA83ACEFBDB9 /* TextScale.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD25848C60B7396B04EE6C24 /* TextScale.swift */; };
@@ -19,6 +20,7 @@
 /* Begin PBXFileReference section */
 		2CCC8C757EB46278940F0F18 /* NarrationVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NarrationVoice.swift; sourceTree = "<group>"; };
 		82552C1CB0CCE27FC549FA77 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		8C5EBE08D1D9C884E4F7948E /* BundledGameContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledGameContent.swift; sourceTree = "<group>"; };
 		982D69983AA9B16EDAB7B8D0 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		984DF2B271CE24F288B28DE3 /* GameWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameWebView.swift; sourceTree = "<group>"; };
 		AD25848C60B7396B04EE6C24 /* TextScale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextScale.swift; sourceTree = "<group>"; };
@@ -33,6 +35,7 @@
 		316CBCF14C4252E3A435B8FD /* MothAndTide */ = {
 			isa = PBXGroup;
 			children = (
+				8C5EBE08D1D9C884E4F7948E /* BundledGameContent.swift */,
 				984DF2B271CE24F288B28DE3 /* GameWebView.swift */,
 				82552C1CB0CCE27FC549FA77 /* Info.plist */,
 				E08ADAABD916DA6A9901E631 /* MothAndTideApp.swift */,
@@ -150,6 +153,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				39169EA14824585CD54CEC0F /* BundledGameContent.swift in Sources */,
 				5E1FB67C5D4DABA063454156 /* GameWebView.swift in Sources */,
 				254439997FC0BEC10CBAA5F9 /* MothAndTideApp.swift in Sources */,
 				22F3384CDA4F075DAD09F29F /* NarrationVoice.swift in Sources */,

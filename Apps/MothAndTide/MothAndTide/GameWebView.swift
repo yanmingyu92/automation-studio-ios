@@ -21,7 +21,7 @@ struct GameWebView: UIViewRepresentable {
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.bounces = false
         context.coordinator.attach(to: webView)
-        context.coordinator.loadGame(in: webView)
+        context.coordinator.content.load(in: webView)
         return webView
     }
 
@@ -35,7 +35,7 @@ struct GameWebView: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         let narration = NarrationVoice()
-        private var contentRoot: URL?
+        let content = BundledGameContent()
         private weak var webView: WKWebView?
 
         func attach(to webView: WKWebView) {
@@ -77,34 +77,9 @@ struct GameWebView: UIViewRepresentable {
             webView.evaluateJavaScript(TextScale.current().script)
         }
 
-        func loadGame(in webView: WKWebView) {
-            guard let page = Bundle.main.url(
-                forResource: "index", withExtension: "html", subdirectory: "Web"
-            ) else {
-                let errorPage = """
-                    <!DOCTYPE html>
-                    <html lang="en">
-                    <meta name="viewport" content="width=device-width, initial-scale=1">
-                    <style>
-                        body { color: #f1e4c5; background: #0c1925; padding: 2rem;
-                               font: 1rem system-ui; }
-                    </style>
-                    <h1>Siltmoth’s Lantern Atlas</h1>
-                    <p>The game files are missing from this build.</p>
-                    </html>
-                    """
-                webView.loadHTMLString(errorPage, baseURL: nil)
-                return
-            }
-
-            let root = page.deletingLastPathComponent()
-            contentRoot = root.standardizedFileURL
-            webView.loadFileURL(page, allowingReadAccessTo: root)
-        }
-
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
             narration.stop()
-            loadGame(in: webView)
+            content.load(in: webView)
         }
 
         func userContentController(
@@ -114,7 +89,7 @@ struct GameWebView: UIViewRepresentable {
             guard message.name == GameWebView.voiceHandler,
                   message.frameInfo.isMainFrame,
                   let url = message.frameInfo.request.url,
-                  isBundledFile(url),
+                  content.contains(url),
                   let payload = message.body as? [String: Any] else { return }
 
             if payload["stop"] as? Bool == true {
@@ -131,13 +106,7 @@ struct GameWebView: UIViewRepresentable {
             decidePolicyFor action: WKNavigationAction
         ) async -> WKNavigationActionPolicy {
             guard let url = action.request.url else { return .cancel }
-            return isBundledFile(url) || url.absoluteString == "about:blank" ? .allow : .cancel
-        }
-
-        private func isBundledFile(_ url: URL) -> Bool {
-            url.isFileURL && contentRoot.map {
-                url.standardizedFileURL.pathComponents.starts(with: $0.pathComponents)
-            } == true
+            return content.contains(url) || url.absoluteString == "about:blank" ? .allow : .cancel
         }
     }
 }
