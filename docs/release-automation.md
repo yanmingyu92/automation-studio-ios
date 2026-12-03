@@ -14,6 +14,10 @@ This repository uses independent app versions, evidence-backed release gates, Fa
 - `.github/workflows/ios-release.yml`: manually authorized TestFlight and review-submission jobs.
 - `Release/install_xcodegen.sh`: downloads XcodeGen 2.46.0 and verifies its release SHA-256 before use.
 
+### Generator setup
+
+Every app's `project.yml` sets `options.settingPresets: none`, so a generated project contains only the settings declared in `project.yml` and the xcconfig files. The output therefore does not depend on whether the XcodeGen binary can find its bundled `SettingPresets` directory, and the verified download from `Release/install_xcodegen.sh`, a workspace copy at `.tools/XcodeGen`, or an explicit `XCODEGEN_PATH` all regenerate the committed `project.pbxproj` byte for byte. `resolve_xcodegen` in `Release/local_env.sh` uses `XCODEGEN_PATH`, then `.tools/XcodeGen`, then the verified download. A relative `XCODEGEN_PATH` is read from the directory where `local_env.sh` was sourced, and the chosen binary is exported as an absolute, physically resolved path. A set `XCODEGEN_PATH` that is not an executable file is an error, not a reason to fall back, and so is any binary that is not version 2.46.0. `Release/ci_local.sh` then exits 69 before its first step and, with `--post-status`, records a `local-ci` failure. Keep `settingPresets: none` in new apps; add a needed build setting to `project.yml` explicitly instead of relying on presets.
+
 Ruby 3.4 and the dependencies in `Gemfile.lock` are the supported Fastlane toolchain. CI uses the Xcode 26.6 installation in the `macos-26` runner image. Local verification can use a newer compatible Xcode, but any SDK-specific difference must be reported.
 
 ## Version workflow
@@ -127,7 +131,7 @@ Release/local_release.sh submit Lanternfold 7      # review submission for build
 
 ### Merge gate without hosted CI
 
-Hosted runners do not start for this account, so the `iOS CI` workflow cannot gate merges. `Release/ci_local.sh` runs the same steps locally: version checks, static validation, project regeneration with a staleness check, and an unsigned simulator Release build per app. With `--post-status` it records the `local-ci` commit status.
+Hosted runners do not start for this account, so the `iOS CI` workflow cannot gate merges. `Release/ci_local.sh` runs the same steps locally: version checks, static validation, project regeneration with a staleness check, and an unsigned simulator Release build per app. With `--post-status` it records the `local-ci` commit status, including a failure when the pinned XcodeGen cannot be resolved; in that case it stops before any other step and exits 69.
 
 `main` is protected: changes arrive by pull request, and the head commit needs passing `local-ci`, `review`, and `qa` statuses, recorded with `Release/set_status.sh` by the role that did the work. Each status describes one commit and does not carry over to a later push. Every role acts under the owner's GitHub identity, so this separation is a team rule that GitHub cannot enforce; see `.agents/knowledge/bot-team.md`.
 
