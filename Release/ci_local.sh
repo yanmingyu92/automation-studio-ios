@@ -50,7 +50,9 @@ step "static validation" python3 Release/validate_release.py --require-xcode
 step "fastlane configuration" bundle exec fastlane ios versions
 
 for app in "${apps[@]}"; do
-    step "$app: generate" bash -c "cd 'Apps/$app' && '$XCODEGEN_PATH' generate >/dev/null"
+    # Paths travel as arguments, never inside the command string, so quotes, spaces and $
+    # in the app or XcodeGen path cannot change the command.
+    step "$app: generate" bash -c 'cd "Apps/$1" && "$2" generate >/dev/null' _ "$app" "$XCODEGEN_PATH"
     step "$app: generated project is current" \
         git diff --exit-code --quiet -- "Apps/$app/$app.xcodeproj/project.pbxproj"
     step "$app: simulator Release build" xcodebuild \
