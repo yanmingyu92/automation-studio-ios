@@ -1,0 +1,163 @@
+@font-face {
+  font-family: Atlas Fell;
+  src: url(Art/Fonts/Harbor-Roman.woff2) format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: Atlas Plate Serif;
+  src: url(Art/Fonts/Harbor-Serif.woff2) format("woff2");
+  font-weight: 600 900;
+  font-display: swap;
+}
+
+:root {
+  --atl-display: Atlas Fell, Georgia, serif;
+  --atl-han: Atlas Plate Serif, "Songti SC", "Songti TC", serif;
+  --atl-harbor: url(Art/harbor_night.png);
+  --atl-other: url(Art/harbor_other.png);
+  --atl-etched: url(Art/etched_harbor.png);
+  --atl-shadow: #0b131e;
+  --atl-copper: #f1be85;
+  --atl-surface: #232b39;
+  --atl-rule: #5d6670;
+}
+body { background: radial-gradient(ellipse at center top,#364052,transparent 600px),#171f2a; }
+body.other-harbor { background: radial-gradient(ellipse at center top,#493451,transparent 660px),#1d1b29; }
+.hero {
+  height: clamp(132px,20vh,184px);
+  border-bottom-color: #a77d63;
+}
+.hero, body[data-harbor="8"] .hero {
+  background: linear-gradient(90deg,#102034bd 0%,#17263854 47%,transparent 95%), var(--atl-harbor) 48% 48%/cover no-repeat;
+}
+body.other-harbor .hero, body[data-harbor="8"] .hero {
+  background: linear-gradient(90deg,#21172bd9 0%,#19152852 57%,transparent 100%),var(--atl-other) 51% 47%/cover no-repeat;
+}
+.hero:after { background: linear-gradient(0deg,#101521ba,transparent 26%); opacity: .90; }
+.hero .portrait {
+  width: clamp(126px,44%,181px);
+  height: auto;
+  aspect-ratio: 540/449;
+  top: auto;
+  right: 3px;
+  bottom: -15px;
+  object-fit: cover;
+  object-position: 50% 15%;
+  border: 2px solid #32242e;
+  filter: brightness(.89) contrast(1.08);
+  box-shadow: -5px 4px 1px #100c19bf;
+  mask-image: none;
+  transform: rotate(-4deg);
+}
+.hero h1 {
+  position: relative;
+  font: 400 clamp(33px,8vw,53px)/.84 var(--atl-display);
+  letter-spacing: 0;
+  max-width: 69%;
+  padding: 8px 12px 11px;
+  background: #141923bd;
+  border: 1px solid #c08c62;
+  box-shadow: inset 0 0 0 2px #2b2a2a,4px 4px 0 #14162398;
+  color: var(--atl-copper);
+  text-shadow: 1px 1px #130e14;
+}
+.hero h1 i { color: #ecd1aa; font-family: inherit; font-style: normal; font-size: .64em; white-space: nowrap; }
+html:lang(zh) .hero h1 { font: 900 clamp(33px,9.2vw,55px)/1.13 var(--atl-han); letter-spacing:.08em; }
+@supports (background-clip:text) {
+  .hero h1 span {
+    background: linear-gradient(#fff1c7 10%,#d99c6e 62%,#dfa879 76%);
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(1px 1px #211620);
+  }
+}
+h2,.comic-head h2 { font-family: var(--atl-display); font-style: normal; letter-spacing: -.01em; }
+html:lang(zh) h2,html:lang(zh) .comic-head h2 { font-family: var(--atl-han); font-weight:800; }
+.instrument { background: linear-gradient(145deg,#313c4b,#222b37 65%); border-color:#71808a; }
+.other-harbor .instrument { background: linear-gradient(145deg,#3f3343,#282737 65%); border-color:#87748b; }
+.board { background:#101824; }
+.tile.wall { background:repeating-linear-gradient(19deg,#4d657028 0 1px,transparent 2px 5px),#252f3b; border-color:#3d4b58; }
+.tile:not(.wall):not(.gaze):not(.mail):not(.anchor):not(.bridge):not(.seal):not(.lamp):not(.bell):not(.water):not(.dry):not(.exit) { background-color:#2b3745; }
+.tile.gaze { background-color: #503748; }
+.tile.gaze.watched { background-color:#7c4253; border-color:#d5a188; }
+.tile.lamp { background-color:#563e35; }
+.tile.bell { background-color:#473835; }
+.tile.anchor { background-color:#29434a; }
+.tile.mail { background-color:#524559; }
+.tile .token-lamp,.tile .token-anchor,.tile .token-bell,.tile .mail-mark,.tile .eye-mark {
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.tile .token-lamp { background-image:url(Art/storm_lantern.png); }
+.tile .token-anchor { background-image:url(Art/echo_anchor.png); }
+.tile .token-bell { background-image:url(Art/tide_bell.png); }
+.tile .eye-mark { background-image:url(Art/gaze_eye.png); }
+.tile .mail-mark {
+  width:78%; max-width:36px; aspect-ratio:1; background-image:url(Art/dead_letter.png);
+  background-color:transparent; border:0; box-shadow:none; rotate:0deg;
+}
+.tile .mail-mark::before { display:none; }
+.cinema {
+  display:block;
+  width:100%;
+  height:auto;
+  background:#17121d;
+  border:3px solid #231b24;
+  box-shadow:1px 2px 0 #815e40;
+}
+.cinema:not([hidden]) + .comic-frames { display:none; }
+.cinema-subtitle {
+  margin:0;
+  color:#2d2224;
+  background:#f1dcb7;
+  border-left:3px solid #9f4d43;
+  font:600 1rem/1.4 system-ui,sans-serif;
+  overflow-wrap:anywhere;
+}
+.cinema-subtitle:not(:empty) { padding:.42em .68em; }
+.cinema-subtitle:empty { border:0; }
+#decision-cinema { margin-top:8px; }
+.comic-card { background-image:linear-gradient(90deg,#58302352,transparent 11%,transparent 89%,#58302352),url(saltworn_paper.png); }
+.comic-panel.landscape .frame-ink { background-image:var(--atl-harbor); }
+.comic[data-harbor="5"] .landscape .frame-ink,.comic[data-harbor="8"] .landscape .frame-ink { background-image:var(--atl-other); }
+.comic-panel.courier .frame-ink { background-image:url(Art/portrait_header.png); background-size:cover; }
+.comic-panel.lantern .frame-ink { background-image:url(Art/storm_lantern.png),radial-gradient(ellipse at 50% 54%,#768a53,#263a3b 44%,#14222c); background-size:contain,cover; }
+.guide-page .guide-header {
+  background:linear-gradient(90deg,#141c2ad6,#191f2b29 85%),var(--atl-harbor) center 56%/cover no-repeat;
+}
+.guide-header h1 { font-family:var(--atl-display); }
+html:lang(zh) .guide-header h1 { font-family:var(--atl-han); }
+.lesson-film { color:#f2c99b; margin:2px 0 9px; }
+.lesson-film summary { cursor:pointer; width:max-content; padding:3px 6px; }
+.lesson-film .cinema { margin-top:4px; }
+@media(max-height:660px) {
+  .hero { height:106px; }
+  .hero .portrait { width:135px; bottom:-23px; }
+  .hero h1 { font-size:32px; }
+  .tile .mail-mark { max-width:26px; }
+}
+#letter-book {
+  background:linear-gradient(120deg,#202634f5 16%,#202634e8 57%,#29283bd9),var(--atl-etched) center/cover no-repeat;
+  border-color:#a48468;
+}
+.comic-media,.decision-media {
+  position:relative;
+  aspect-ratio:8/5;
+  background:#211d27;
+  overflow:hidden;
+}
+.comic-media > .cinema,.decision-media > .cinema {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  margin:0;
+}
+.comic-media > .comic-frames {
+  position:absolute;
+  inset:0;
+  grid-template-rows:minmax(0,1.2fr) minmax(0,1fr);
+}
+.decision-media { margin-top:8px; border:1px solid #78647b; }

@@ -1,0 +1,348 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		100DF25CC858D8C5B3C84141 /* Web in Resources */ = {isa = PBXBuildFile; fileRef = DE6698E457F42D277E5C646E /* Web */; };
+		22F3384CDA4F075DAD09F29F /* NarrationVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CCC8C757EB46278940F0F18 /* NarrationVoice.swift */; };
+		254439997FC0BEC10CBAA5F9 /* MothAndTideApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E08ADAABD916DA6A9901E631 /* MothAndTideApp.swift */; };
+		317DF74930EF54C9837DB61E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CDDCB452F05088FF02943C9D /* Assets.xcassets */; };
+		5E1FB67C5D4DABA063454156 /* GameWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 984DF2B271CE24F288B28DE3 /* GameWebView.swift */; };
+		5EEFF567068A5E1C06BBB7EE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C4030F025013F8D3E63DF0AE /* PrivacyInfo.xcprivacy */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		2CCC8C757EB46278940F0F18 /* NarrationVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NarrationVoice.swift; sourceTree = "<group>"; };
+		82552C1CB0CCE27FC549FA77 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		982D69983AA9B16EDAB7B8D0 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
+		984DF2B271CE24F288B28DE3 /* GameWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameWebView.swift; sourceTree = "<group>"; };
+		C4030F025013F8D3E63DF0AE /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		CDDCB452F05088FF02943C9D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		DE6698E457F42D277E5C646E /* Web */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Web; sourceTree = SOURCE_ROOT; };
+		E08ADAABD916DA6A9901E631 /* MothAndTideApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MothAndTideApp.swift; sourceTree = "<group>"; };
+		EEC8AA07CB9C318B3D9036B6 /* MothAndTide.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MothAndTide.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		316CBCF14C4252E3A435B8FD /* MothAndTide */ = {
+			isa = PBXGroup;
+			children = (
+				984DF2B271CE24F288B28DE3 /* GameWebView.swift */,
+				82552C1CB0CCE27FC549FA77 /* Info.plist */,
+				E08ADAABD916DA6A9901E631 /* MothAndTideApp.swift */,
+				2CCC8C757EB46278940F0F18 /* NarrationVoice.swift */,
+				421BC1F46910B5D21AADAC7B /* Resources */,
+			);
+			path = MothAndTide;
+			sourceTree = "<group>";
+		};
+		38137499D412212708979782 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				982D69983AA9B16EDAB7B8D0 /* Version.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		3CB89157522FEEFD27A58ECC = {
+			isa = PBXGroup;
+			children = (
+				DE6698E457F42D277E5C646E /* Web */,
+				38137499D412212708979782 /* Config */,
+				316CBCF14C4252E3A435B8FD /* MothAndTide */,
+				5D78A1608BF31E9839B779DF /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		421BC1F46910B5D21AADAC7B /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				CDDCB452F05088FF02943C9D /* Assets.xcassets */,
+				C4030F025013F8D3E63DF0AE /* PrivacyInfo.xcprivacy */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		5D78A1608BF31E9839B779DF /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				EEC8AA07CB9C318B3D9036B6 /* MothAndTide.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		16A636B764B23DDEFACDA832 /* MothAndTide */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E2E7D5233F1EBF7AA4E0DAE4 /* Build configuration list for PBXNativeTarget "MothAndTide" */;
+			buildPhases = (
+				CE82707F021CD8AEF7D4BCC7 /* Sources */,
+				F5549D860CBFD937086F189C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MothAndTide;
+			packageProductDependencies = (
+			);
+			productName = MothAndTide;
+			productReference = EEC8AA07CB9C318B3D9036B6 /* MothAndTide.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4277E105A2DC4D99DF9A61A9 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					16A636B764B23DDEFACDA832 = {
+						DevelopmentTeam = "";
+					};
+				};
+			};
+			buildConfigurationList = 2D1C8EC9B0BBCD88E157BC28 /* Build configuration list for PBXProject "MothAndTide" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 3CB89157522FEEFD27A58ECC;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5D78A1608BF31E9839B779DF /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				16A636B764B23DDEFACDA832 /* MothAndTide */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F5549D860CBFD937086F189C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				317DF74930EF54C9837DB61E /* Assets.xcassets in Resources */,
+				5EEFF567068A5E1C06BBB7EE /* PrivacyInfo.xcprivacy in Resources */,
+				100DF25CC858D8C5B3C84141 /* Web in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		CE82707F021CD8AEF7D4BCC7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E1FB67C5D4DABA063454156 /* GameWebView.swift in Sources */,
+				254439997FC0BEC10CBAA5F9 /* MothAndTideApp.swift in Sources */,
+				22F3384CDA4F075DAD09F29F /* NarrationVoice.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		0645B5C9E8509F9E450519F7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 982D69983AA9B16EDAB7B8D0 /* Version.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = MothAndTide/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.automationstudio.mothandtide;
+				PRODUCT_NAME = MothAndTide;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		35931F0AFDE50E05FCF9240D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		E923A4FBE96C628668256DCF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		FCE2708ED659A6C4D204E5CF /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 982D69983AA9B16EDAB7B8D0 /* Version.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = MothAndTide/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.automationstudio.mothandtide;
+				PRODUCT_NAME = MothAndTide;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2D1C8EC9B0BBCD88E157BC28 /* Build configuration list for PBXProject "MothAndTide" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				35931F0AFDE50E05FCF9240D /* Debug */,
+				E923A4FBE96C628668256DCF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E2E7D5233F1EBF7AA4E0DAE4 /* Build configuration list for PBXNativeTarget "MothAndTide" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0645B5C9E8509F9E450519F7 /* Debug */,
+				FCE2708ED659A6C4D204E5CF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 4277E105A2DC4D99DF9A61A9 /* Project object */;
+}
