@@ -30,7 +30,7 @@ PRIVACY = {
         "A progress export is created only when you request it and is saved only to the destination that you choose. Shared results contain only the text shown in the share sheet.",
     ],
     "MothAndTide": [
-        "Harbor records, the last harbor played, story choices, archive progress, and sound settings are stored on your device in the app's local web storage. The developer does not operate a game server or account system.",
+        "Harbor records, the last harbor played, story choices, archive progress, and sound settings are saved on your device in the app's local web storage and are never sent to the developer. Device backups, such as iCloud Backup, can include them. The developer does not operate a game server or account system.",
         "All puzzles, art, music, and voice recordings are bundled with the app, and the game makes no network requests. The app contains no advertising and no third-party analytics.",
         "Optional spoken prompts use the speech voices built into iOS on your device. The spoken text is not sent to the developer or any other server.",
     ],
@@ -57,14 +57,18 @@ SUPPORT = {
     "Lanternfold": [
         "Every garden has exactly one solution. If you are stuck, the Hint button explains the next logical step, and it also points out a misplaced lantern or mark.",
         "The daily garden changes at midnight in your device's time zone. A daily garden counts toward your streak only when it is solved on its own day.",
-        "Progress is stored only on this device. Use Settings, Export progress to create JSON for data retention before deleting the app or replacing your device. The exported JSON currently cannot be imported back into Lanternfold.",
+        "Progress is saved on this device and is never sent to the developer. Device backups, such as iCloud Backup, can include it. To keep a separate copy before deleting the app or replacing your device, use Settings, Export progress as JSON. The exported JSON currently cannot be imported back into Lanternfold.",
     ],
     "MothAndTide": [
         "The first harbor shows the suggested next step and a four-step guide. Rules opens the chart symbols and the three-harbor guided tour, and Undo and Restart are always available.",
         "Menus and story text follow your device language: English, Simplified Chinese, or Traditional Chinese. Other languages use English.",
-        "Music, sound effects, and cutscene voice can each be turned off in the game. Progress is stored only on this device and is removed when the app is deleted; there is currently no progress export.",
+        "Music, sound effects, and cutscene voice can each be turned off in the game. Progress is saved on this device and is never sent to the developer. Device backups, such as iCloud Backup, can include it. Deleting the app removes its progress from the device, and the game currently has no progress export.",
     ],
 }
+
+
+# Apps without a data export; their privacy page must not offer one.
+NO_EXPORT = {"MothAndTide"}
 
 
 def page(title, body):
@@ -93,13 +97,21 @@ def main():
         slug = name.lower()
         directory = OUTPUT / slug
         directory.mkdir(exist_ok=True)
+        if app["product_ids"]:
+            privacy_purchases = "<h2>Purchases</h2><p>App Store purchases and subscriptions are processed by Apple. The developer receives transaction status needed to provide purchased features, not your full payment-card details.</p>"
+        else:
+            privacy_purchases = "<h2>Purchases</h2><p>The app has no in-app purchases. Any App Store purchase of the app is processed by Apple, and the app does not receive your payment details.</p>"
+        if app["product_ids"] or app["required_usage_keys"] or name not in NO_EXPORT:
+            privacy_choices = "<h2>Your choices</h2><p>You can revoke system permissions in iOS Settings, export supported data, and delete local data by deleting the app. Deleting the app can permanently delete local data that has not been exported.</p>"
+        else:
+            privacy_choices = "<h2>Your choices</h2><p>The app requests no system permissions. You can delete its local data by deleting the app; this permanently removes progress from the device, because the app has no export.</p>"
         privacy_items = "".join(f"<li>{html.escape(item)}</li>" for item in PRIVACY[name])
         privacy_body = f"""<section><h1>{html.escape(name)} Privacy Policy</h1>
 <p>{html.escape(name)} is designed to work without a developer-operated account, advertising SDK, or third-party analytics service.</p>
 <ul>{privacy_items}</ul>
-<h2>Purchases</h2><p>App Store purchases and subscriptions are processed by Apple. The developer receives transaction status needed to provide purchased features, not your full payment-card details.</p>
+{privacy_purchases}
 <h2>Support data</h2><p>If you contact support, information that you choose to include in that message is used only to investigate and respond to your request. Do not include private reports, health data, documents, recordings, or API tokens.</p>
-<h2>Your choices</h2><p>You can revoke system permissions in iOS Settings, export supported data, and delete local data by deleting the app. Deleting the app can permanently delete local data that has not been exported.</p>
+{privacy_choices}
 <h2>Policy updates</h2><p>Material changes will be reflected on this page before the corresponding app release.</p></section>"""
         (directory / "privacy.html").write_text(page(f"{name} Privacy", privacy_body), encoding="utf-8")
         if app["product_ids"]:

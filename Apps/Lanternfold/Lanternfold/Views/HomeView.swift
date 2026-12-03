@@ -83,7 +83,7 @@ struct HomeView: View {
                 ) { navigator.open(.journey) }
                 modeCard(
                     title: "Daily archive", systemImage: "calendar",
-                    detail: "Replay earlier days",
+                    detail: "Play earlier days",
                     tint: Palette.plot(2)
                 ) { navigator.open(.archive) }
                 modeCard(

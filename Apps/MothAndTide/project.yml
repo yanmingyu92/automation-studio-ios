@@ -4,6 +4,8 @@ options:
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
+  # Committed projects carry only the settings declared here; see docs/release-automation.md.
+  settingPresets: none
 settings:
   base:
     ALWAYS_SEARCH_USER_PATHS: NO
@@ -26,8 +28,6 @@ targets:
       Release: Config/Version.xcconfig
     settings:
       base:
-        # PLACEHOLDER bundle ID following the repository pattern. The owner must confirm
-        # it before any App Store Connect app record or signing identity is created.
         PRODUCT_BUNDLE_IDENTIFIER: com.automationstudio.mothandtide
         PRODUCT_NAME: MothAndTide
         INFOPLIST_FILE: MothAndTide/Info.plist

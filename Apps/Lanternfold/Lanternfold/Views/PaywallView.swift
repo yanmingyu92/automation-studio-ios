@@ -8,8 +8,8 @@ struct PaywallView: View {
     private let features: [(icon: String, title: String, detail: String)] = [
         ("map.fill", "All 190 Journey gardens", "Every garden of the Terrace, Orchard and Estate packs, from 7×7 to 9×9."),
         ("infinity", "Endless mode", "Fresh, uniquely solvable gardens in any size and difficulty."),
-        ("calendar", "The whole daily archive", "Replay every earlier daily garden, not only the last two."),
-        ("hand.raised.fill", "Still no ads, no tracking", "One purchase. No subscription. Everything stays on your device.")
+        ("calendar", "The whole daily archive", "Play any earlier daily garden you missed, not only the last two days."),
+        ("hand.raised.fill", "Still no ads, no tracking", "One purchase. No subscription. Your progress is never sent to us.")
     ]
 
     var body: some View {

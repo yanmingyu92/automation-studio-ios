@@ -36,9 +36,13 @@ GitHub references: [Official MCP setup](https://docs.github.com/en/copilot/how-t
 
 Set the app name to `FieldReport`, `BarbellLedger`, `DocKeeper`, or `Lanternfold`:
 
+`resolve_xcodegen` uses `XCODEGEN_PATH`, then this checkout's `.tools/XcodeGen` (copy the main checkout's `.tools/XcodeGen` into a worktree to reuse it), then the checksum-verified download; see "Generator setup" in `docs/release-automation.md`.
+
 ```sh
 APP=FieldReport
-(cd "Apps/$APP" && ../../.tools/XcodeGen/bin/xcodegen generate)
+# Run from the repository root. `local_env.sh` is a Bash file, so run it in Bash even from zsh;
+# generation runs only when the pinned XcodeGen 2.46.0 resolved.
+bash -c 'source Release/local_env.sh && resolve_xcodegen && cd "Apps/$1" && "$XCODEGEN_PATH" generate' _ "$APP"
 ```
 
 Build the actual scheme for a simulator without signing:
