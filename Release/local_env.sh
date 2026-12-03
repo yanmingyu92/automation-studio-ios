@@ -23,23 +23,27 @@ keychain_value() {
 
 # Resolve the pinned XcodeGen: XCODEGEN_PATH, else the workspace copy, else the verified
 # download. Every app sets `settingPresets: none`, so all three produce identical projects;
-# only the version must match. The exported path is absolute, so callers can change
-# directory and still run the binary that was checked.
+# only the version must match. An explicit XCODEGEN_PATH that is not an executable file is
+# an error, never a reason to fall back. The exported path is absolute and physically
+# resolved, so callers can change directory and still run the binary that was checked.
 XCODEGEN_VERSION="2.46.0"
 resolve_xcodegen() {
-    if [[ -n "${XCODEGEN_PATH:-}" && "$XCODEGEN_PATH" != /* ]]; then
-        XCODEGEN_PATH="$LOCAL_ENV_CALLER_DIR/$XCODEGEN_PATH"
-    fi
-    if [[ -z "${XCODEGEN_PATH:-}" || ! -x "$XCODEGEN_PATH" ]]; then
-        if [[ -x "$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen" ]]; then
-            XCODEGEN_PATH="$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen"
-        else
-            XCODEGEN_PATH=$("$RELEASE_ROOT/Release/install_xcodegen.sh") || return
+    if [[ -n "${XCODEGEN_PATH:-}" ]]; then
+        if [[ "$XCODEGEN_PATH" != /* ]]; then
+            XCODEGEN_PATH="$LOCAL_ENV_CALLER_DIR/$XCODEGEN_PATH"
         fi
+        if [[ ! -f "$XCODEGEN_PATH" || ! -x "$XCODEGEN_PATH" ]]; then
+            echo "XCODEGEN_PATH=$XCODEGEN_PATH is not an executable file; fix or unset it." >&2
+            return 1
+        fi
+    elif [[ -x "$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen" ]]; then
+        XCODEGEN_PATH="$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen"
+    else
+        XCODEGEN_PATH=$("$RELEASE_ROOT/Release/install_xcodegen.sh") || return
     fi
     local directory
-    directory=$(cd "$(dirname "$XCODEGEN_PATH")" && pwd -P) || return
-    XCODEGEN_PATH="$directory/$(basename "$XCODEGEN_PATH")"
+    directory=$(cd -P -- "$(dirname -- "$XCODEGEN_PATH")" && pwd -P) || return
+    XCODEGEN_PATH="$directory/$(basename -- "$XCODEGEN_PATH")"
     local actual_version
     actual_version=$("$XCODEGEN_PATH" --version 2>/dev/null)
     if [[ "$actual_version" != "Version: $XCODEGEN_VERSION" ]]; then

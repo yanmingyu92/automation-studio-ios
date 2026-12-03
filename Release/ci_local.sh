@@ -41,7 +41,7 @@ fi
 if ! resolve_xcodegen; then
     echo "LOCAL CI FAILED: XcodeGen setup" >&2
     if [[ "$post_status" == true ]]; then
-        Release/set_status.sh local-ci failure "Failed: XcodeGen setup (expected $XCODEGEN_VERSION)"
+        Release/set_status.sh local-ci failure "Failed: XcodeGen setup (pinned $XCODEGEN_VERSION not resolved)"
     fi
     exit 69
 fi
