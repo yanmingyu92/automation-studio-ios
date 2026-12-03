@@ -4,6 +4,8 @@ options:
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
+  # Committed projects carry only the settings declared here; see docs/release-automation.md.
+  settingPresets: none
 packages:
   ArgmaxOSS:
     url: https://github.com/argmaxinc/argmax-oss-swift

@@ -38,7 +38,8 @@ Set the app name to `FieldReport`, `BarbellLedger`, `DocKeeper`, or `Lanternfold
 
 ```sh
 APP=FieldReport
-(cd "Apps/$APP" && ../../.tools/XcodeGen/bin/xcodegen generate)
+source Release/local_env.sh && resolve_xcodegen
+(cd "Apps/$APP" && "$XCODEGEN_PATH" generate)
 ```
 
 Build the actual scheme for a simulator without signing:

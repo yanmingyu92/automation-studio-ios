@@ -18,15 +18,23 @@ keychain_value() {
     security find-generic-password -a "$USER" -s "$1" -w 2>/dev/null || true
 }
 
-# Resolve the pinned XcodeGen: the workspace copy when present, else the verified download.
+# Resolve the pinned XcodeGen: XCODEGEN_PATH, else the workspace copy, else the verified
+# download. Every app sets `settingPresets: none`, so all three produce identical projects;
+# only the version must match.
+XCODEGEN_VERSION="2.46.0"
 resolve_xcodegen() {
-    if [[ -n "${XCODEGEN_PATH:-}" && -x "$XCODEGEN_PATH" ]]; then
-        return
+    if [[ -z "${XCODEGEN_PATH:-}" || ! -x "$XCODEGEN_PATH" ]]; then
+        if [[ -x "$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen" ]]; then
+            XCODEGEN_PATH="$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen"
+        else
+            XCODEGEN_PATH=$("$RELEASE_ROOT/Release/install_xcodegen.sh") || return
+        fi
     fi
-    if [[ -x "$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen" ]]; then
-        XCODEGEN_PATH="$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen"
-    else
-        XCODEGEN_PATH=$("$RELEASE_ROOT/Release/install_xcodegen.sh")
+    local actual_version
+    actual_version=$("$XCODEGEN_PATH" --version 2>/dev/null)
+    if [[ "$actual_version" != "Version: $XCODEGEN_VERSION" ]]; then
+        echo "XcodeGen at $XCODEGEN_PATH reports '$actual_version'; expected $XCODEGEN_VERSION." >&2
+        return 1
     fi
     export XCODEGEN_PATH
 }

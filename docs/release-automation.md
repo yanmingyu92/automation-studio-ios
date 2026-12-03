@@ -14,6 +14,10 @@ This repository uses independent app versions, evidence-backed release gates, Fa
 - `.github/workflows/ios-release.yml`: manually authorized TestFlight and review-submission jobs.
 - `Release/install_xcodegen.sh`: downloads XcodeGen 2.46.0 and verifies its release SHA-256 before use.
 
+### Generator setup
+
+Every app's `project.yml` sets `options.settingPresets: none`, so a generated project contains only the settings declared in `project.yml` and the xcconfig files. The output therefore does not depend on whether the XcodeGen binary can find its bundled `SettingPresets` directory, and the verified download from `Release/install_xcodegen.sh`, a workspace copy at `.tools/XcodeGen`, or an explicit `XCODEGEN_PATH` all regenerate the committed `project.pbxproj` byte for byte. `resolve_xcodegen` in `Release/local_env.sh` uses `XCODEGEN_PATH`, then `.tools/XcodeGen`, then the verified download, and rejects any binary that is not version 2.46.0. Keep `settingPresets: none` in new apps; add a needed build setting to `project.yml` explicitly instead of relying on presets.
+
 Ruby 3.4 and the dependencies in `Gemfile.lock` are the supported Fastlane toolchain. CI uses the Xcode 26.6 installation in the `macos-26` runner image. Local verification can use a newer compatible Xcode, but any SDK-specific difference must be reported.
 
 ## Version workflow

@@ -38,7 +38,7 @@ if [[ "$post_status" == true && -n "$(git status --porcelain)" ]]; then
     exit 70
 fi
 
-resolve_xcodegen
+resolve_xcodegen || exit 69
 step "versions" python3 Release/version.py all check
 step "static validation" python3 Release/validate_release.py --require-xcode
 step "fastlane configuration" bundle exec fastlane ios versions
