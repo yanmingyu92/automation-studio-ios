@@ -17,6 +17,7 @@ struct GameView: View {
     @State private var saveFailure: String?
     @State private var confirmingClear = false
     @State private var isPanningBoard = false
+    @State private var hintRevealRequest = 0
     @ScaledMetric(relativeTo: .body) private var minimumCellSide = 44.0
     @State private var solvedAt: Date?
     @State private var reminderNote: String?
@@ -187,11 +188,12 @@ struct GameView: View {
                 .frame(maxWidth: .infinity)
                 .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5).delay(0.9), value: session.isComplete)
             }
-            .onChange(of: session.hint) { _, hint in
-                guard hint != nil else { return }
+            .onChange(of: hintRevealRequest) {
+                guard let hint = session.hint else { return }
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
                     scroll.scrollTo(ScrollTarget.board, anchor: .top)
                 }
+                AccessibilityNotification.Announcement(hint.message).post()
             }
         }
         .onChange(of: session.isComplete) { _, done in
@@ -218,8 +220,8 @@ struct GameView: View {
                     .frame(width: viewport, height: viewport)
                     .scrollDisabled(!isPanningBoard)
                     .scrollIndicators(.visible)
-                    .onChange(of: session.hint) { _, hint in
-                        guard let hint, let first = hint.targets.min() else { return }
+                    .onChange(of: hintRevealRequest, initial: true) {
+                        guard let hint = session.hint, let first = hint.targets.min() else { return }
                         let size = session.puzzle.size
                         let step = side / CGFloat(size)
                         var cells = hint.targets
@@ -319,6 +321,7 @@ struct GameView: View {
             .disabled(!session.hasMarks)
             Button {
                 session.requestHint()
+                hintRevealRequest += 1
             } label: {
                 Label("Hint", systemImage: "sparkles").frame(maxWidth: .infinity)
             }
@@ -352,9 +355,6 @@ struct GameView: View {
             }
         }
         .frame(maxWidth: 720)
-        .onAppear {
-            AccessibilityNotification.Announcement(hint.message).post()
-        }
     }
 
     private var isOnDayDaily: Bool {
