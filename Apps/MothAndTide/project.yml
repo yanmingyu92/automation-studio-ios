@@ -28,8 +28,6 @@ targets:
       Release: Config/Version.xcconfig
     settings:
       base:
-        # PLACEHOLDER bundle ID following the repository pattern. The owner must confirm
-        # it before any App Store Connect app record or signing identity is created.
         PRODUCT_BUNDLE_IDENTIFIER: com.automationstudio.mothandtide
         PRODUCT_NAME: MothAndTide
         INFOPLIST_FILE: MothAndTide/Info.plist
