@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(StoreManager.self) private var store
 
     private let features: [(icon: String, title: String, detail: String)] = [
@@ -35,6 +36,7 @@ struct PaywallView: View {
                         HStack(alignment: .top, spacing: 12) {
                             Image(systemName: feature.icon)
                                 .font(.title3)
+                                .dynamicTypeSize(...DynamicTypeSize.large)
                                 .frame(width: 32)
                                 .foregroundStyle(Color.accentColor)
                                 .accessibilityHidden(true)
@@ -103,12 +105,18 @@ struct PaywallView: View {
                 Button {
                     Task { await store.purchase(product) }
                 } label: {
-                    HStack {
+                    let layout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                        : AnyLayout(HStackLayout())
+                    layout {
                         VStack(alignment: .leading) {
                             Text(product.displayName).font(.headline)
                             Text("One-time purchase").font(.caption)
                         }
-                        Spacer()
+                        .fixedSize(horizontal: false, vertical: true)
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Spacer()
+                        }
                         if store.isPurchasing {
                             ProgressView()
                         } else {
@@ -116,9 +124,10 @@ struct PaywallView: View {
                         }
                     }
                     .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(dynamicTypeSize.isAccessibilitySize ? .roundedRectangle : .automatic)
                 .disabled(store.isPurchasing)
                 .accessibilityLabel("Buy \(product.displayName) for \(product.displayPrice), one-time purchase")
             }

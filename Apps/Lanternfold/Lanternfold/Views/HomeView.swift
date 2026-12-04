@@ -213,9 +213,11 @@ struct HomeView: View {
                 HStack(spacing: 12) {
                     Image(systemName: systemImage)
                         .font(.title3.weight(.semibold))
+                        .dynamicTypeSize(...DynamicTypeSize.large)
                         .foregroundStyle(Palette.boardLine)
                         .frame(width: 44, height: 44)
                         .background(tint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title)
                             .font(.headline)
@@ -225,7 +227,10 @@ struct HomeView: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                    Image(systemName: "chevron.right")
+                        .foregroundStyle(.tertiary)
+                        .dynamicTypeSize(...DynamicTypeSize.large)
+                        .accessibilityHidden(true)
                 }
             }
         }

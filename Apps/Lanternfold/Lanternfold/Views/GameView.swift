@@ -17,6 +17,7 @@ struct GameView: View {
     @State private var saveFailure: String?
     @State private var confirmingClear = false
     @State private var isPanningBoard = false
+    @State private var hintRevealRequest = 0
     @ScaledMetric(relativeTo: .body) private var minimumCellSide = 44.0
     @State private var solvedAt: Date?
     @State private var reminderNote: String?
@@ -24,6 +25,16 @@ struct GameView: View {
     @Environment(\.requestReview) private var requestReview
     @AppStorage("lastReviewRequest") private var lastReviewRequest = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.displayScale) private var displayScale
+
+    private enum ScrollTarget: Hashable {
+        case board
+    }
+
+    private enum BoardViewport: Hashable {
+        case coordinateSpace
+    }
 
     var body: some View {
         Group {
@@ -156,29 +167,39 @@ struct GameView: View {
     private func playContent(_ session: GameSession, boardLimit: CGFloat) -> some View {
         let boardSide = max(boardLimit, CGFloat(session.puzzle.size) * minimumCellSide)
         let needsPanning = boardSide > boardLimit + 1
-        return ScrollView {
-            VStack(spacing: 14) {
-                if let saveFailure {
-                    saveErrorCard(saveFailure)
-                }
-                statusRow(session)
-                board(session, side: boardSide, viewport: boardLimit, needsPanning: needsPanning)
-                if needsPanning {
-                    panningControl
-                }
-                if session.isComplete {
-                    solvedCard(session)
-                        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                } else {
-                    if let hint = session.hint {
-                        hintCard(hint, session: session)
+        return ScrollViewReader { scroll in
+            ScrollView {
+                VStack(spacing: 14) {
+                    if let saveFailure {
+                        saveErrorCard(saveFailure)
                     }
-                    controls(session)
+                    GameStatusRow(session: session, showTimer: showTimer)
+                    board(session, side: boardSide, viewport: boardLimit, needsPanning: needsPanning)
+                        .id(ScrollTarget.board)
+                    if needsPanning {
+                        panningControl
+                    }
+                    if session.isComplete {
+                        solvedCard(session)
+                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    } else {
+                        if let hint = session.hint {
+                            hintCard(hint, session: session)
+                        }
+                        controls(session)
+                    }
                 }
+                .padding(16)
+                .frame(maxWidth: .infinity)
+                .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5).delay(0.9), value: session.isComplete)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity)
-            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5).delay(0.9), value: session.isComplete)
+            .onChange(of: hintRevealRequest) {
+                guard let hint = session.hint else { return }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                    scroll.scrollTo(ScrollTarget.board, anchor: .top)
+                }
+                AccessibilityNotification.Announcement(hint.message).post()
+            }
         }
         .onChange(of: session.isComplete) { _, done in
             guard done else { return }
@@ -196,13 +217,27 @@ struct GameView: View {
     private func board(_ session: GameSession, side: CGFloat, viewport: CGFloat, needsPanning: Bool) -> some View {
         Group {
             if needsPanning {
-                ScrollView([.horizontal, .vertical]) {
-                    BoardView(session: session, interactive: !isPanningBoard)
-                        .frame(width: side, height: side)
+                ScrollViewReader { scroll in
+                    ScrollView([.horizontal, .vertical]) {
+                        BoardView(session: session, interactive: !isPanningBoard)
+                            .frame(width: side, height: side)
+                            .background {
+                                GeometryReader { geometry in
+                                    Color.clear
+                                        .onChange(of: hintRevealRequest, initial: true) {
+                                            let frame = geometry.frame(in: .named(BoardViewport.coordinateSpace))
+                                            revealHint(session, scroll: scroll, boardFrame: frame, viewport: viewport)
+                                        }
+                                }
+                                .accessibilityHidden(true)
+                                .allowsHitTesting(false)
+                            }
+                    }
+                    .frame(width: viewport, height: viewport)
+                    .coordinateSpace(name: BoardViewport.coordinateSpace)
+                    .scrollDisabled(!isPanningBoard)
+                    .scrollIndicators(.visible)
                 }
-                .frame(width: viewport, height: viewport)
-                .scrollDisabled(!isPanningBoard)
-                .scrollIndicators(.visible)
             } else {
                 BoardView(session: session)
                     .frame(maxWidth: viewport)
@@ -213,6 +248,52 @@ struct GameView: View {
                 Fireflies(start: solvedAt)
             }
         }
+    }
+
+    private func revealHint(_ session: GameSession, scroll: ScrollViewProxy, boardFrame: CGRect, viewport: CGFloat) {
+        guard let hint = session.hint, let first = hint.targets.min(), boardFrame.width > 0 else { return }
+        let size = session.puzzle.size
+        let step = boardFrame.width / CGFloat(size)
+        var cells = hint.targets
+        if let clueCell = hint.clueCell {
+            cells.insert(clueCell)
+        }
+        let roundingTolerance = 0.5 / displayScale
+        let visible = CGRect(x: 0, y: 0, width: viewport, height: viewport)
+            .insetBy(dx: -roundingTolerance, dy: -roundingTolerance)
+        let alreadyVisible = cells.allSatisfy { cell in
+            visible.contains(CGRect(
+                x: boardFrame.minX + CGFloat(cell % size) * step,
+                y: boardFrame.minY + CGFloat(cell / size) * step,
+                width: step,
+                height: step
+            ))
+        }
+        guard !alreadyVisible else { return }
+        let rows = cells.map { $0 / size }
+        let columns = cells.map { $0 % size }
+        let row = hintAlignment(for: rows, fallback: first / size, viewport: viewport, step: step)
+        let column = hintAlignment(for: columns, fallback: first % size, viewport: viewport, step: step)
+        let focus = CellScrollTarget(index: row.index * size + column.index)
+        let anchor = UnitPoint(x: column.anchor, y: row.anchor)
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+            scroll.scrollTo(focus, anchor: anchor)
+        }
+    }
+
+    private func hintAlignment(
+        for indices: [Int], fallback: Int, viewport: CGFloat, step: CGFloat
+    ) -> (index: Int, anchor: CGFloat) {
+        guard let first = indices.min(), let last = indices.max(),
+              CGFloat(last - first + 1) * step <= viewport else {
+            return (fallback, 0.5)
+        }
+        let center = (first + last) / 2
+        guard !(first + last).isMultiple(of: 2) else { return (center, 0.5) }
+        // Align the same fractional point in the reference cell and viewport.
+        // Place their alignment point left of center to reveal a half cell more on the right.
+        let halfCellShift = (step / 2) / (viewport - step)
+        return (center, 0.5 - halfCellShift)
     }
 
     private var panningControl: some View {
@@ -251,27 +332,11 @@ struct GameView: View {
         }
     }
 
-    private func statusRow(_ session: GameSession) -> some View {
-        HStack(spacing: 8) {
-            Pill(text: "\(session.puzzle.size)×\(session.puzzle.size)")
-            Pill(text: session.puzzle.difficulty.title)
-            Pill(text: "\(session.lanternsPlaced)/\(session.puzzle.size)", systemImage: "lightbulb.fill")
-                .accessibilityLabel("\(session.lanternsPlaced) of \(session.puzzle.size) lanterns placed")
-            Spacer()
-            if showTimer {
-                TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                    let seconds = session.elapsed(at: timeline.date)
-                    Text(Clock.text(seconds))
-                        .font(.headline.monospacedDigit())
-                        .accessibilityLabel("Time \(Clock.spoken(seconds))")
-                }
-            }
-        }
-        .frame(maxWidth: 720)
-    }
-
     private func controls(_ session: GameSession) -> some View {
-        HStack(spacing: 10) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
             Button {
                 session.undo()
             } label: {
@@ -286,6 +351,7 @@ struct GameView: View {
             .disabled(!session.hasMarks)
             Button {
                 session.requestHint()
+                hintRevealRequest += 1
             } label: {
                 Label("Hint", systemImage: "sparkles").frame(maxWidth: .infinity)
             }
@@ -301,7 +367,10 @@ struct GameView: View {
                 Label(hint.message, systemImage: "sparkles")
                     .font(.body)
                     .foregroundStyle(Palette.ink)
-                HStack {
+                let layout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout())
+                layout {
                     Button("Do it for me") {
                         session.applyHint()
                         if session.isComplete {
@@ -316,9 +385,6 @@ struct GameView: View {
             }
         }
         .frame(maxWidth: 720)
-        .onAppear {
-            AccessibilityNotification.Announcement(hint.message).post()
-        }
     }
 
     private var isOnDayDaily: Bool {
@@ -420,5 +486,48 @@ struct GameView: View {
             }
         }
         .frame(maxWidth: 720)
+    }
+}
+
+private struct GameStatusRow: View {
+    let session: GameSession
+    let showTimer: Bool
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                indicators
+                Spacer()
+                timer
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                indicators
+                timer
+            }
+        }
+        .frame(maxWidth: 720, alignment: .leading)
+    }
+
+    private var indicators: some View {
+        Group {
+            Pill(text: "\(session.puzzle.size)×\(session.puzzle.size)")
+            Pill(text: session.puzzle.difficulty.title)
+            Pill(text: "\(session.lanternsPlaced)/\(session.puzzle.size)", systemImage: "lightbulb.fill")
+                .accessibilityLabel("\(session.lanternsPlaced) of \(session.puzzle.size) lanterns placed")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    @ViewBuilder
+    private var timer: some View {
+        if showTimer {
+            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                let seconds = session.elapsed(at: timeline.date)
+                Text(Clock.text(seconds))
+                    .font(.headline.monospacedDigit())
+                    .accessibilityLabel("Time \(Clock.spoken(seconds))")
+            }
+            .fixedSize(horizontal: true, vertical: false)
+        }
     }
 }
