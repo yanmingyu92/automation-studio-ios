@@ -132,6 +132,13 @@ def connect_api_key
 end
 
 
+def without_raw_connect_key_path(&block)
+  # Deliver and Precheck use this name for a JSON file. The release wrapper
+  # uses it for the raw .p8, which has already been loaded into the API key hash.
+  FastlaneCore::Helper.with_env_values("APP_STORE_CONNECT_API_KEY_PATH" => nil, &block)
+end
+
+
 def prepare_signing(app, api_key)
   # Local channel: Xcode cloud-managed signing with the account signed in on this Mac.
   return required_environment("DEVELOPMENT_TEAM") if local_signing?
@@ -303,12 +310,14 @@ platform :ios do
       end
     end
     validated_review_build(input, remote)
-    deliver(
-      **input,
-      api_key: api_key,
-      submit_for_review: true,
-      precheck_include_in_app_purchases: false
-    )
+    without_raw_connect_key_path do
+      deliver(
+        **input,
+        api_key: api_key,
+        submit_for_review: true,
+        precheck_include_in_app_purchases: false
+      )
+    end
   end
 
   desc "Prepare an existing processed build for joint app and in-app purchase review in App Store Connect"
@@ -330,9 +339,11 @@ platform :ios do
     end
     build = validated_review_build(input, remote)
 
-    deliver(**input, api_key: api_key, submit_for_review: false, run_precheck_before_submit: false)
-    unless check_app_store_metadata(api_key: api_key, app_identifier: input[:app_identifier], include_in_app_purchases: false)
-      UI.user_error!("App Store metadata precheck did not pass")
+    without_raw_connect_key_path do
+      deliver(**input, api_key: api_key, submit_for_review: false, run_precheck_before_submit: false)
+      unless check_app_store_metadata(api_key: api_key, app_identifier: input[:app_identifier], include_in_app_purchases: false)
+        UI.user_error!("App Store metadata precheck did not pass")
+      end
     end
     version = remote.get_edit_app_store_version(platform: platform)
     unless version && version.version_string == input[:app_version]
