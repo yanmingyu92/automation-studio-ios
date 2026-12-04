@@ -1,0 +1,6 @@
+The complete game runs from resources bundled in the iPhone app, including campaign rules, story panels, soundtrack, effects and English synthetic dialogue. No login, network connection, additional download or in-app purchase is needed.
+
+1. From Low Lantern, tap Step right and then the right arrow three times. Tap Next harbor to see the arrival scene. The chart legend under the board opens the rule and story for each chart mark.
+2. Open Harbors to try any board. For Stillbell, move right six times and down once. The third step rings the tide bell and holds the low tide. Relaunch during the route to verify that the board and Undo survive.
+3. Open Rules for three interactive lessons and the in-app Privacy Policy. In Archive, Replays shows unlocked material. Scene includes Replay and an independent English voice toggle. Subtitles follow the interface language.
+4. For a first story decision, open Salt Stitch and move down, right, right, up, right, right. Tap Decision and compare the projected memory anchors. The gameplay results and story choices are saved on-device.

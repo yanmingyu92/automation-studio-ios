@@ -45,28 +45,28 @@
     },
     "Lanternfold": {
       "checks": {
-        "app_store_connect_app": {"verified": false, "verified_at": null, "evidence": ""},
-        "agreements_tax_banking": {"verified": false, "verified_at": null, "evidence": ""},
+        "app_store_connect_app": {"verified": true, "verified_at": "2026-12-04T03:42:26Z", "evidence": "Live App Store Connect API verified Apple app 6834954005, bundle com.automationstudio.lanternfold, and editable iOS version 1.0. Public listing ID is configured in Release/apps.json. The owner confirmed Paid Apps Agreement Active on December 3, 2026."},
+        "agreements_tax_banking": {"verified": true, "verified_at": "2026-12-04T03:42:26Z", "evidence": "Owner confirmation dated December 1, 2026 in issue #3 records the App Store Connect team's Paid Apps Agreement, tax, and banking in effect. The owner reconfirmed Paid Apps Agreement Active on December 3, 2026 in the dual-release session. Both release app records are visible using the team's App Store Connect API key."},
         "support_privacy_live": {"verified": false, "verified_at": null, "evidence": ""},
         "in_app_products": {"verified": false, "verified_at": null, "evidence": ""},
         "store_metadata": {"verified": false, "verified_at": null, "evidence": ""},
         "physical_gameplay": {"verified": false, "verified_at": null, "evidence": ""},
         "accessibility": {"verified": false, "verified_at": null, "evidence": ""},
         "storekit_sandbox": {"verified": false, "verified_at": null, "evidence": "Partial observation. Fresh reinstall and offline purchase availability are pending. December 3, 2026 on a physical iPhone 12 Pro Max (iOS 27.2.1) via iPhone Mirroring. Development-signed Release 1.0.0 (1) from PR #27 head 14bde330, with the same Lanternfold app tree as merge dcd7d1f. The Apple sandbox sheet identified the non-consumable Full Garden at US$3.99 as a test without a charge. The purchase unlocked The Full Garden. Restore purchase then reported success on the same sandbox account and install. Endless generated and opened a new 7x7 garden."},
-        "screenshots": {"verified": false, "verified_at": null, "evidence": ""}
+        "screenshots": {"verified": true, "verified_at": "2026-12-04T03:42:26Z", "evidence": "Actual Release 1.0.0 (1) captures from iPhone simulator home, solved Daily, Journey, and rules at 1206x2622 and 1320x2868; 13-inch iPad simulator Daily gameplay and rules at 2064x2752 from the Lanternfold app tree in main dcd7d1f. Verified opaque RGB PNGs are staged under Release/screenshots/Lanternfold/en-US."}
       }
     },
     "MothAndTide": {
       "checks": {
-        "app_store_connect_app": {"verified": false, "verified_at": null, "evidence": ""},
-        "agreements_tax_banking": {"verified": false, "verified_at": null, "evidence": ""},
+        "app_store_connect_app": {"verified": true, "verified_at": "2026-12-04T03:42:26Z", "evidence": "Live App Store Connect API verified Apple app 6842611841, bundle com.automationstudio.mothandtide, and editable iOS version 1.0. Public listing ID is configured in Release/apps.json. The owner confirmed Paid Apps Agreement Active on December 3, 2026."},
+        "agreements_tax_banking": {"verified": true, "verified_at": "2026-12-04T03:42:26Z", "evidence": "Owner confirmation dated December 1, 2026 in issue #3 records the App Store Connect team's Paid Apps Agreement, tax, and banking in effect. The owner reconfirmed Paid Apps Agreement Active on December 3, 2026 in the dual-release session. Both release app records are visible using the team's App Store Connect API key."},
         "support_privacy_live": {"verified": true, "verified_at": "2026-12-03T23:54:00Z", "evidence": "December 3, 2026 public HTTPS GETs returned 200 for /mothandtide/support.html and /mothandtide/privacy.html after PR #25 merged to main at 67da1bc. Both responses matched the committed support and privacy pages byte for byte."},
         "in_app_products": {"verified": true, "verified_at": "2026-12-03T23:45:00Z", "evidence": "Read-only App Store Connect API checks for app 6842611841 showed US storefront upfront price USD 2.99 and zero In-App Purchases. Release/apps.json product_ids is empty and the original App Store preparation describes a paid-upfront iPhone game."},
         "store_metadata": {"verified": false, "verified_at": null, "evidence": ""},
         "physical_gameplay": {"verified": false, "verified_at": null, "evidence": ""},
         "accessibility": {"verified": false, "verified_at": null, "evidence": ""},
         "offline_audio_voice": {"verified": false, "verified_at": null, "evidence": ""},
-        "screenshots": {"verified": false, "verified_at": null, "evidence": ""}
+        "screenshots": {"verified": true, "verified_at": "2026-12-04T03:42:26Z", "evidence": "Actual Release 1.0.0 (1) captures from iPhone 18 Pro Max Simulator (iOS 27.2) 1320x2868 Low Lantern gameplay, Stillbell tide bell, Salt Stitch scene, and chart marks from tested 3e8d01b, app tree identical to main merge 67da1bc. Verified opaque RGB PNGs are staged under Release/screenshots/MothAndTide/en-US."}
       }
     }
   }
