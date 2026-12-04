@@ -145,15 +145,38 @@ def recheck_review_build(build_id, input)
 end
 
 
+def verify_review_draft(draft, version_id)
+  submission_id = draft.fetch(:id)
+  item_id = draft.fetch(:item_id)
+  items = Spaceship::ConnectAPI::ReviewSubmissionItem.all(
+    review_submission_id: submission_id, includes: "appStoreVersion"
+  )
+  unless items.size == 1 && items.first.id == item_id && items.first.app_store_version&.id == version_id
+    UI.user_error!("Draft #{submission_id} no longer contains exactly the intended App Store version item #{item_id}")
+  end
+  submission = Spaceship::ConnectAPI::ReviewSubmission.get(
+    review_submission_id: submission_id, includes: "items,appStoreVersionForReview"
+  )
+  unless submission && submission.id == submission_id &&
+         submission.platform == Spaceship::ConnectAPI::Platform::IOS &&
+         submission.state == Spaceship::ConnectAPI::ReviewSubmission::ReviewSubmissionState::READY_FOR_REVIEW &&
+         submission.app_store_version_for_review&.id == version_id &&
+         submission.items&.map(&:id) == [item_id]
+    UI.user_error!("Draft #{submission_id} is no longer a READY_FOR_REVIEW iOS draft with only item #{item_id}")
+  end
+end
+
+
 # Gate run immediately before every App Store Connect review write. It rereads the
-# checked build by ID, then, once the build is selected, rereads the version and
-# requires the selected, checked iOS build with a literal `false` answer and the
+# checked build by ID, checks the draft before submission, then rereads the version
+# and requires the selected, checked iOS build with a literal `false` answer and the
 # intended release type in that same response. That version read is the last read.
 # When a review draft already exists, the stop message says so; nothing is deleted.
-def review_write_gate(input, version_id, build_id, selected:, draft: nil)
+def review_write_gate(input, version_id, build_id, selected:, draft: nil, submitting: false)
   recheck_review_build(build_id, input)
   return unless selected
 
+  verify_review_draft(draft, version_id) if submitting
   label = "#{input[:app_version]} (#{input[:build_number]})"
   version = Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: version_id, includes: "build")
   unless version && version.id == version_id && version.version_string == input[:app_version] &&
@@ -171,13 +194,16 @@ def review_write_gate(input, version_id, build_id, selected:, draft: nil)
   unless version.release_type == planned_release
     UI.user_error!("App Store Connect did not confirm the requested release mode")
   end
+  if submitting && version.app_version_state != Spaceship::ConnectAPI::AppStoreVersion::AppVersionState::READY_FOR_REVIEW
+    UI.user_error!("App Store Connect no longer confirms that the iOS version is READY_FOR_REVIEW")
+  end
   version
-rescue FastlaneCore::Interface::FastlaneError => error
+rescue FastlaneCore::Interface::FastlaneError, Spaceship::Client::UnexpectedResponse => error
   raise unless draft
 
-  UI.user_error!("#{error.message}. Stopped before the next review write: draft iOS review submission #{draft[:id]} " \
-                 "(#{draft[:state]}) remains in App Store Connect and was not submitted. Nothing was deleted; " \
-                 "remove that draft or its items in App Store Connect before rerunning submit_review")
+  UI.user_error!("#{error.message}. Stopped before the next review write for draft iOS review submission " \
+                 "#{draft[:id]} (#{draft[:state]}). This run did not submit or delete the draft. " \
+                 "Check its current state in App Store Connect before rerunning submit_review")
 end
 
 
@@ -215,9 +241,9 @@ def submit_staged_version(input, remote, version, build_id, review_client)
     UI.user_error!("An App Store Connect review is already in progress")
   end
   submission = remote.get_ready_review_submission(platform: platform, includes: "items")
-  if submission && !submission.items.empty?
-    UI.user_error!("Draft iOS review submission #{submission.id} already holds items, possibly from an earlier stopped run; " \
-                   "remove them in App Store Connect before rerunning submit_review")
+  if submission && !submission.items&.empty?
+    UI.user_error!("Could not confirm that draft iOS review submission #{submission.id} is empty. " \
+                   "Check it in App Store Connect before rerunning submit_review")
   end
   if submission.nil?
     review_write_gate(input, version.id, build_id, selected: true)
@@ -225,15 +251,25 @@ def submit_staged_version(input, remote, version, build_id, review_client)
   end
   draft = {id: submission.id, state: "empty"}
   review_write_gate(input, version.id, build_id, selected: true, draft: draft)
-  submission.add_app_store_version_to_review_items(client: review_client, app_store_version_id: version.id)
-  draft[:state] = "holds version #{input[:app_version]}"
-  10.times do
-    state = Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: version.id).app_version_state
-    break if state == Spaceship::ConnectAPI::AppStoreVersion::AppVersionState::READY_FOR_REVIEW
-    UI.message("Waiting for the version to become ready for review...")
-    sleep(15)
+  item = submission.add_app_store_version_to_review_items(client: review_client, app_store_version_id: version.id)
+  if item&.id.to_s.empty?
+    UI.user_error!("App Store Connect did not identify the version item added to draft #{submission.id}. Check the draft before retrying")
   end
-  review_write_gate(input, version.id, build_id, selected: true, draft: draft)
+  draft[:item_id] = item.id
+  draft[:state] = "holds version #{input[:app_version]}"
+  ready_state = Spaceship::ConnectAPI::AppStoreVersion::AppVersionState::READY_FOR_REVIEW
+  ready = 10.times.any? do |attempt|
+    state = Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: version.id)&.app_version_state
+    next true if state == ready_state
+
+    UI.message("Waiting for the version to become ready for review...")
+    sleep(15) unless attempt == 9
+    false
+  end
+  unless ready
+    UI.user_error!("Timed out waiting for the iOS version to become READY_FOR_REVIEW. Draft #{submission.id} was not submitted by this run")
+  end
+  review_write_gate(input, version.id, build_id, selected: true, draft: draft, submitting: true)
   submission.submit_for_review(client: review_client)
 end
 
