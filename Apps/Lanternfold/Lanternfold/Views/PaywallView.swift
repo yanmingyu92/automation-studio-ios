@@ -34,12 +34,11 @@ struct PaywallView: View {
 
                     ForEach(features, id: \.title) { feature in
                         HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: feature.icon)
+                            DecorativeSymbol(feature.icon)
                                 .font(.title3)
                                 .dynamicTypeSize(...DynamicTypeSize.large)
                                 .frame(width: 32)
                                 .foregroundStyle(Color.accentColor)
-                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(feature.title).font(.headline)
                                 Text(feature.detail).font(.subheadline).foregroundStyle(.secondary)
@@ -51,7 +50,7 @@ struct PaywallView: View {
                     purchaseArea
 
                     if let error = store.errorMessage {
-                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                        Label(error, decorativeSymbol: "exclamationmark.triangle.fill")
                             .font(.footnote)
                             .foregroundStyle(Palette.conflict)
                     }
@@ -87,7 +86,7 @@ struct PaywallView: View {
     @ViewBuilder
     private var purchaseArea: some View {
         if store.isPro {
-            Label("The Full Garden is unlocked.", systemImage: "checkmark.seal.fill")
+            Label("The Full Garden is unlocked.", decorativeSymbol: "checkmark.seal.fill")
                 .font(.headline)
                 .foregroundStyle(Color.accentColor)
         } else if store.isLoading {
