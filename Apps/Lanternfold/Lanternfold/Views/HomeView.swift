@@ -173,7 +173,7 @@ struct HomeView: View {
         let symbols = Calendar(identifier: .gregorian).veryShortWeekdaySymbols
         return Card {
             VStack(alignment: .leading, spacing: 10) {
-                Label(streak == 0 ? "Start a streak today" : (streak == 1 ? "1-day streak" : "\(streak)-day streak"), systemImage: "flame.fill")
+                Label(streak == 0 ? "Start a streak today" : (streak == 1 ? "1-day streak" : "\(streak)-day streak"), decorativeSymbol: "flame.fill")
                     .font(.headline)
                     .foregroundStyle(streak == 0 ? Palette.ink : Color.accentColor)
                     .accessibilityLabel("Daily streak: \(streak) \(streak == 1 ? "day" : "days"). Longest: \(summary.longestStreak).")

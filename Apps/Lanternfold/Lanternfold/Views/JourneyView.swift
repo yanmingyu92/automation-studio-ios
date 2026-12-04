@@ -198,7 +198,7 @@ struct ArchiveView: View {
                     Image(systemName: "lock.fill").foregroundStyle(.secondary)
                         .accessibilityLabel("Full Garden")
                 } else if let record, record.isComplete {
-                    Label(Clock.text(record.elapsed), systemImage: "checkmark.circle.fill")
+                    Label(Clock.text(record.elapsed), decorativeSymbol: "checkmark.circle.fill")
                         .foregroundStyle(Color.accentColor)
                         .accessibilityLabel("Solved in \(Clock.spoken(record.elapsed))")
                 } else if record?.isStarted == true {
@@ -270,7 +270,7 @@ struct EndlessView: View {
             } else {
                 Section {
                     VStack(alignment: .leading, spacing: 10) {
-                        Label("Endless is part of the Full Garden", systemImage: "infinity")
+                        Label("Endless is part of the Full Garden", decorativeSymbol: "infinity")
                             .font(.headline)
                         Text("Grow a fresh, uniquely solvable garden whenever you like: any size from 5×5 to 9×9, any difficulty, with or without stones.")
                             .foregroundStyle(.secondary)

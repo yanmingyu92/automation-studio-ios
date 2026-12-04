@@ -42,7 +42,7 @@ struct GameView: View {
                 play(session)
             } else if let failure {
                 ContentUnavailableView {
-                    Label("This garden could not be opened", systemImage: "exclamationmark.triangle")
+                    Label("This garden could not be opened", decorativeSymbol: "exclamationmark.triangle")
                 } description: {
                     Text(failure)
                 } actions: {
@@ -315,7 +315,7 @@ struct GameView: View {
     private func saveErrorCard(_ message: String) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                Label("Progress not saved", systemImage: "exclamationmark.triangle.fill")
+                Label("Progress not saved", decorativeSymbol: "exclamationmark.triangle.fill")
                     .font(.headline)
                     .foregroundStyle(Palette.conflict)
                 Text("Your latest progress has not been saved. Keep this garden open and retry. \(message)")
@@ -366,7 +366,7 @@ struct GameView: View {
     private func hintCard(_ hint: ActiveHint, session: GameSession) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                Label(hint.message, systemImage: "sparkles")
+                Label(hint.message, decorativeSymbol: "sparkles")
                     .font(.body)
                     .foregroundStyle(Palette.ink)
                 let layout = dynamicTypeSize.isAccessibilitySize
@@ -432,7 +432,7 @@ struct GameView: View {
                 if case .daily = source, session.record.completedOnDay {
                     Label(
                         summary.currentStreak <= 1 ? "Your streak has begun" : "\(summary.currentStreak)-day streak · longest \(summary.longestStreak)",
-                        systemImage: "flame.fill"
+                        decorativeSymbol: "flame.fill"
                     )
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.accentColor)
