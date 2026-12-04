@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 import html
 import json
-import shutil
+import os
+import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,6 +88,43 @@ def page(title, body):
 """
 
 
+GENERATED_PAGES = ("privacy.html", "support.html")
+
+
+def publish_file(source, destination):
+    # Replace the destination entry itself: a symlink at a generated path is
+    # swapped for a regular file, never followed to overwrite its target.
+    descriptor, temporary = tempfile.mkstemp(dir=destination.parent, prefix=f".{destination.name}.")
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(source.read_bytes())
+        os.chmod(temporary, source.stat().st_mode & 0o777)
+        os.replace(temporary, destination)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
+def publish_docs(config):
+    # docs/ also holds committed files the generator does not own, such as
+    # release-automation.md. Write only the generated files and never remove
+    # anything: pages for an app dropped from apps.json must be deleted by hand.
+    docs = ROOT / "docs"
+    slugs = [app["name"].lower() for app in config["apps"]]
+    # Refuse linked directories before writing anything, so output cannot
+    # escape docs/ or land in a directory the generator does not own.
+    for directory in [docs] + [docs / slug for slug in slugs]:
+        if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+            sys.exit(f"Refusing to publish: {directory.relative_to(ROOT)} must be a real directory, not a link or file.")
+    docs.mkdir(exist_ok=True)
+    for name in ("styles.css", "index.html"):
+        publish_file(OUTPUT / name, docs / name)
+    for slug in slugs:
+        (docs / slug).mkdir(exist_ok=True)
+        for name in GENERATED_PAGES:
+            publish_file(OUTPUT / slug / name, docs / slug / name)
+
+
 def main():
     config = json.loads((ROOT / "Release" / "apps.json").read_text(encoding="utf-8"))
     OUTPUT.mkdir(parents=True, exist_ok=True)
@@ -129,10 +168,8 @@ def main():
         links.append(f"<li><strong>{html.escape(name)}</strong>: <a href='{slug}/privacy.html'>Privacy</a> · <a href='{slug}/support.html'>Support</a></li>")
     index_body = f"<section><h1>App Studio Legal and Support</h1><p>Privacy and support information for applications in preparation. These pages do not claim that the applications are currently available on the App Store.</p><ul>{''.join(links)}</ul></section>"
     (OUTPUT / "index.html").write_text(page("App Studio", index_body).replace('href="../styles.css"', 'href="styles.css"').replace('href="../index.html"', 'href="index.html"'), encoding="utf-8")
+    publish_docs(config)
     docs = ROOT / "docs"
-    if docs.exists():
-        shutil.rmtree(docs)
-    shutil.copytree(OUTPUT, docs)
     print(f"Generated support site for {len(config['apps'])} apps at {OUTPUT} and {docs}")
 
 
