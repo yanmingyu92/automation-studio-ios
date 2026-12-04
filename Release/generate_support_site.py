@@ -86,25 +86,22 @@ def page(title, body):
 """
 
 
-GENERATED_PAGES = {"privacy.html", "support.html"}
+GENERATED_PAGES = ("privacy.html", "support.html")
 
 
 def publish_docs(config):
     # docs/ also holds committed files the generator does not own, such as
-    # release-automation.md; replace only the generated site.
+    # release-automation.md. Write only the generated files and never remove
+    # anything: pages for an app dropped from apps.json must be deleted by hand.
     docs = ROOT / "docs"
     docs.mkdir(exist_ok=True)
-    slugs = {app["name"].lower() for app in config["apps"]}
-    for child in docs.iterdir():
-        # A page directory for an app that is no longer registered.
-        if child.is_dir() and child.name not in slugs and {p.name for p in child.iterdir()} <= GENERATED_PAGES:
-            shutil.rmtree(child)
     for name in ("styles.css", "index.html"):
         shutil.copy2(OUTPUT / name, docs / name)
-    for slug in sorted(slugs):
-        if (docs / slug).exists():
-            shutil.rmtree(docs / slug)
-        shutil.copytree(OUTPUT / slug, docs / slug)
+    for app in config["apps"]:
+        slug = app["name"].lower()
+        (docs / slug).mkdir(exist_ok=True)
+        for name in GENERATED_PAGES:
+            shutil.copy2(OUTPUT / slug / name, docs / slug / name)
 
 
 def main():
