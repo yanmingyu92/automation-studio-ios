@@ -83,6 +83,24 @@ def first_iap_review_state(app, remote)
 end
 
 
+def validated_review_build(input, remote)
+  matches = Spaceship::ConnectAPI::Build.all(
+    app_id: remote.id,
+    platform: Spaceship::ConnectAPI::Platform::IOS,
+    version: input[:app_version],
+    build_number: input[:build_number]
+  )
+  build = matches.first
+  unless matches.size == 1 && build.processing_state == Spaceship::ConnectAPI::Build::ProcessingState::VALID
+    UI.user_error!("App Store Connect must have one VALID iOS build for #{input[:app_version]} (#{input[:build_number]})")
+  end
+  if build.uses_non_exempt_encryption.nil?
+    UI.user_error!("The exact build still needs its export-compliance answer in App Store Connect")
+  end
+  build
+end
+
+
 def required_environment(name)
   value = ENV[name].to_s
   UI.user_error!("Missing required environment variable: #{name}") if value.empty?
@@ -277,13 +295,14 @@ platform :ios do
     app = release_app(options)
     input = review_input(app, options)
     api_key = connect_api_key
+    remote = Spaceship::ConnectAPI::App.find(input[:app_identifier])
+    UI.user_error!("No App Store Connect app for #{input[:app_identifier]}") unless remote
     if app["first_iap_review_product_id"]
-      remote = Spaceship::ConnectAPI::App.find(input[:app_identifier])
-      UI.user_error!("No App Store Connect app for #{input[:app_identifier]}") unless remote
       unless first_iap_review_state(app, remote) == "APPROVED"
         UI.user_error!("Use local_release.sh prepare with the exact build, then submit the app and its first in-app purchase together in App Store Connect")
       end
     end
+    validated_review_build(input, remote)
     deliver(
       **input,
       api_key: api_key,
@@ -309,16 +328,7 @@ platform :ios do
     unless state == "READY_TO_SUBMIT"
       UI.user_error!("#{product_id} must be ready for its first joint submission in App Store Connect (current state: #{state})")
     end
-    matches = Spaceship::ConnectAPI::Build.all(
-      app_id: remote.id, platform: platform, version: input[:app_version], build_number: input[:build_number]
-    )
-    build = matches.first
-    unless matches.size == 1 && build.processing_state == Spaceship::ConnectAPI::Build::ProcessingState::VALID
-      UI.user_error!("App Store Connect must have one VALID iOS build for #{input[:app_version]} (#{input[:build_number]})")
-    end
-    if build.uses_non_exempt_encryption.nil?
-      UI.user_error!("The exact build still needs its export-compliance answer in App Store Connect")
-    end
+    build = validated_review_build(input, remote)
 
     deliver(**input, api_key: api_key, submit_for_review: false, run_precheck_before_submit: false)
     unless check_app_store_metadata(api_key: api_key, app_identifier: input[:app_identifier], include_in_app_purchases: false)
