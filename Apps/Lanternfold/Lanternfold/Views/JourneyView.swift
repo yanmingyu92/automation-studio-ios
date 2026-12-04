@@ -198,9 +198,13 @@ struct ArchiveView: View {
                     Image(systemName: "lock.fill").foregroundStyle(.secondary)
                         .accessibilityLabel("Full Garden")
                 } else if let record, record.isComplete {
-                    Label(Clock.text(record.elapsed), decorativeSymbol: "checkmark.circle.fill")
-                        .foregroundStyle(Color.accentColor)
-                        .accessibilityLabel("Solved in \(Clock.spoken(record.elapsed))")
+                    Label {
+                        Text(Clock.text(record.elapsed))
+                            .accessibilityLabel("Solved in \(Clock.spoken(record.elapsed))")
+                    } icon: {
+                        DecorativeSymbol("checkmark.circle.fill")
+                    }
+                    .foregroundStyle(Color.accentColor)
                 } else if record?.isStarted == true {
                     Text("In progress").foregroundStyle(.secondary)
                 }
