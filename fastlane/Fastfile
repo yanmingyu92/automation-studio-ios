@@ -118,6 +118,34 @@ def recheck_review_build(build_id, input)
 end
 
 
+# Gate run immediately before every App Store Connect review write. It rereads the
+# checked build by ID, then, once the build is selected, rereads the version and
+# requires that the build it selects in that same response is the checked iOS build
+# with a literal `false` answer. That version read is the last read before the write.
+# When a review draft already exists, the stop message says so; nothing is deleted.
+def review_write_gate(input, version_id, build_id, selected:, draft: nil)
+  recheck_review_build(build_id, input)
+  return unless selected
+
+  label = "#{input[:app_version]} (#{input[:build_number]})"
+  version = Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: version_id, includes: "build")
+  unless version && version.platform == Spaceship::ConnectAPI::Platform::IOS
+    UI.user_error!("Could not reread the editable iOS version #{input[:app_version]} from App Store Connect")
+  end
+  current = version.build
+  unless current && current.id == build_id
+    UI.user_error!("The iOS version #{input[:app_version]} selects build #{current&.id.inspect}, not the checked build #{label} (#{build_id})")
+  end
+  require_exempt_encryption_answer(current, input)
+rescue FastlaneCore::Interface::FastlaneError => error
+  raise unless draft
+
+  UI.user_error!("#{error.message}. Stopped before the next review write: draft iOS review submission #{draft[:id]} " \
+                 "(#{draft[:state]}) remains in App Store Connect and was not submitted. Nothing was deleted; " \
+                 "remove that draft or its items in App Store Connect before rerunning submit_review")
+end
+
+
 # Uploads metadata through Deliver (iOS, no submission, no build selection), then
 # selects the exact checked build itself and confirms it on the editable iOS version.
 # Deliver never picks a build, so the export-compliance check covers the build used.
@@ -133,53 +161,47 @@ def stage_review_version(input, api_key, remote, checked_build)
   unless version && version.version_string == input[:app_version] && version.platform == platform
     UI.user_error!("Could not find the editable iOS version #{input[:app_version]} after uploading its metadata")
   end
-  build = recheck_review_build(checked_build.id, input)
-  version.select_build(build_id: build.id)
-  version = Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: version.id, includes: "build")
-  unless version&.build&.id == build.id
-    UI.user_error!("App Store Connect did not confirm the exact selected build")
-  end
+  review_write_gate(input, version.id, checked_build.id, selected: false)
+  version.select_build(build_id: checked_build.id)
+  review_write_gate(input, version.id, checked_build.id, selected: true)
+  version = Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: version.id)
   release_type = Spaceship::ConnectAPI::AppStoreVersion::ReleaseType
   planned_release = input[:automatic_release] ? release_type::AFTER_APPROVAL : release_type::MANUAL
-  unless version.release_type == planned_release
+  unless version&.release_type == planned_release
     UI.user_error!("App Store Connect did not confirm the requested release mode")
   end
-  [version, build]
+  version
 end
 
 
-# Submits the staged iOS version, rechecking the selected build immediately before
-# the submission is created and again immediately before it is sent.
-def submit_staged_version(input, remote, version, build)
+# Submits the staged iOS version. Remote lookups happen first; the gate runs
+# immediately before creating the draft, adding the version, and submitting.
+def submit_staged_version(input, remote, version, build_id)
   platform = Spaceship::ConnectAPI::Platform::IOS
   if remote.get_in_progress_review_submission(platform: platform)
     UI.user_error!("An App Store Connect review is already in progress")
   end
-  confirm_selected_build(input, version, build)
   submission = remote.get_ready_review_submission(platform: platform, includes: "items")
-  if submission.nil?
-    submission = remote.create_review_submission(platform: platform)
-  elsif !submission.items.empty?
-    UI.user_error!("A draft review submission already holds items this lane did not add; clear it in App Store Connect")
+  if submission && !submission.items.empty?
+    UI.user_error!("Draft iOS review submission #{submission.id} already holds items, possibly from an earlier stopped run; " \
+                   "remove them in App Store Connect before rerunning submit_review")
   end
+  if submission.nil?
+    review_write_gate(input, version.id, build_id, selected: true)
+    submission = remote.create_review_submission(platform: platform)
+  end
+  draft = {id: submission.id, state: "empty"}
+  review_write_gate(input, version.id, build_id, selected: true, draft: draft)
   submission.add_app_store_version_to_review_items(app_store_version_id: version.id)
+  draft[:state] = "holds version #{input[:app_version]}"
   10.times do
     state = Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: version.id).app_version_state
     break if state == Spaceship::ConnectAPI::AppStoreVersion::AppVersionState::READY_FOR_REVIEW
     UI.message("Waiting for the version to become ready for review...")
     sleep(15)
   end
-  confirm_selected_build(input, version, build)
+  review_write_gate(input, version.id, build_id, selected: true, draft: draft)
   submission.submit_for_review
-end
-
-
-def confirm_selected_build(input, version, build)
-  selected = Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: version.id, includes: "build")
-  unless selected&.build&.id == build.id
-    UI.user_error!("The iOS version no longer has build #{input[:app_version]} (#{input[:build_number]}) selected")
-  end
-  recheck_review_build(build.id, input)
 end
 
 
@@ -399,8 +421,8 @@ platform :ios do
       end
     end
     build = validated_review_build(input, remote)
-    version, build = stage_review_version(input, api_key, remote, build)
-    submit_staged_version(input, remote, version, build)
+    version = stage_review_version(input, api_key, remote, build)
+    submit_staged_version(input, remote, version, build.id)
     UI.success("Submitted #{app['name']} #{input[:app_version]} (#{input[:build_number]}) for App Store review")
   end
 
@@ -422,8 +444,7 @@ platform :ios do
       UI.user_error!("#{product_id} must be ready for its first joint submission in App Store Connect (current state: #{state})")
     end
     build = validated_review_build(input, remote)
-    version, build = stage_review_version(input, api_key, remote, build)
-    confirm_selected_build(input, version, build)
+    stage_review_version(input, api_key, remote, build)
     UI.success("Prepared #{app['name']} #{input[:app_version]} (#{input[:build_number]}) in App Store Connect")
     UI.message("In App Store Connect, use Add for Review to put this app version and #{product_id} in the same draft before submitting.")
   end
