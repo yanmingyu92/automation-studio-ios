@@ -41,6 +41,48 @@ def ensure_release_ready(app)
 end
 
 
+def review_input(app, options)
+  UI.user_error!("The release working tree must be clean") unless sh("git", "status", "--porcelain").empty?
+  validate_app(app)
+  ensure_release_ready(app)
+  build = options[:build_number].to_s
+  unless build.match?(/\A[1-9]\d*\z/)
+    UI.user_error!("Specify the exact positive build number processed by App Store Connect")
+  end
+  metadata_path = File.join(ROOT, "Release", "metadata", app["name"])
+  screenshots_path = File.join(ROOT, "Release", "screenshots", app["name"])
+  UI.user_error!("Missing reviewed metadata: #{metadata_path}") unless File.directory?(metadata_path)
+  UI.user_error!("Missing reviewed screenshots: #{screenshots_path}") unless File.directory?(screenshots_path)
+
+  {
+    app_identifier: app["bundle_id"],
+    app_version: version_data(app)["marketing_version"],
+    build_number: build,
+    metadata_path: metadata_path,
+    screenshots_path: screenshots_path,
+    skip_binary_upload: true,
+    automatic_release: [true, "true"].include?(options[:release_after_approval]),
+    force: true
+  }
+end
+
+
+def first_iap_review_state(app, remote)
+  product_id = app.fetch("first_iap_review_product_id")
+  unless app.fetch("product_ids").include?(product_id)
+    UI.user_error!("The first in-app purchase for #{app['name']} must also appear in product_ids")
+  end
+  response = Spaceship::ConnectAPI.tunes_request_client.get("v1/apps/#{remote.id}/inAppPurchasesV2")
+  products = response.all_pages.flat_map { |page| page.body.fetch("data") }
+  matches = products.map { |product| product.fetch("attributes") }
+                    .select { |attributes| attributes["productId"] == product_id }
+  unless matches.size == 1
+    UI.user_error!("Could not verify the exact first in-app purchase #{product_id} in App Store Connect")
+  end
+  matches.first.fetch("state")
+end
+
+
 def required_environment(name)
   value = ENV[name].to_s
   UI.user_error!("Missing required environment variable: #{name}") if value.empty?
@@ -233,31 +275,71 @@ platform :ios do
   desc "Submit an existing processed build for App Store review"
   lane :submit_review do |options|
     app = release_app(options)
-    UI.user_error!("The release working tree must be clean") unless sh("git", "status", "--porcelain").empty?
-    validate_app(app)
-    ensure_release_ready(app)
-    build = options[:build_number].to_s
-    UI.user_error!("build_number is required; never submit an implicit latest build") if build.empty?
-    unless build.match?(/^[1-9]\d*$/)
-      UI.user_error!("build_number must be a positive integer")
+    input = review_input(app, options)
+    api_key = connect_api_key
+    if app["first_iap_review_product_id"]
+      remote = Spaceship::ConnectAPI::App.find(input[:app_identifier])
+      UI.user_error!("No App Store Connect app for #{input[:app_identifier]}") unless remote
+      unless first_iap_review_state(app, remote) == "APPROVED"
+        UI.user_error!("Use local_release.sh prepare with the exact build, then submit the app and its first in-app purchase together in App Store Connect")
+      end
     end
-    version = version_data(app)["marketing_version"]
-    metadata_path = File.join(ROOT, "Release", "metadata", app["name"])
-    screenshots_path = File.join(ROOT, "Release", "screenshots", app["name"])
-    UI.user_error!("Missing reviewed metadata: #{metadata_path}") unless File.directory?(metadata_path)
-    UI.user_error!("Missing reviewed screenshots: #{screenshots_path}") unless File.directory?(screenshots_path)
     deliver(
-      api_key: connect_api_key,
-      app_identifier: app["bundle_id"],
-      app_version: version,
-      build_number: build,
-      metadata_path: metadata_path,
-      screenshots_path: screenshots_path,
-      skip_binary_upload: true,
+      **input,
+      api_key: api_key,
       submit_for_review: true,
-      automatic_release: [true, "true"].include?(options[:release_after_approval]),
-      force: true
+      precheck_include_in_app_purchases: false
     )
+  end
+
+  desc "Prepare an existing processed build for joint app and in-app purchase review in App Store Connect"
+  lane :prepare_review do |options|
+    app = release_app(options)
+    product_id = app["first_iap_review_product_id"]
+    UI.user_error!("This app has no first in-app purchase configured for joint review") unless product_id
+    input = review_input(app, options)
+    api_key = connect_api_key
+    platform = Spaceship::ConnectAPI::Platform::IOS
+    remote = Spaceship::ConnectAPI::App.find(input[:app_identifier])
+    UI.user_error!("No App Store Connect app for #{input[:app_identifier]}") unless remote
+    if remote.get_in_progress_review_submission(platform: platform)
+      UI.user_error!("An App Store Connect review is already in progress")
+    end
+    state = first_iap_review_state(app, remote)
+    unless state == "READY_TO_SUBMIT"
+      UI.user_error!("#{product_id} must be ready for its first joint submission in App Store Connect (current state: #{state})")
+    end
+    matches = Spaceship::ConnectAPI::Build.all(
+      app_id: remote.id, platform: platform, version: input[:app_version], build_number: input[:build_number]
+    )
+    build = matches.first
+    unless matches.size == 1 && build.processing_state == Spaceship::ConnectAPI::Build::ProcessingState::VALID
+      UI.user_error!("App Store Connect must have one VALID iOS build for #{input[:app_version]} (#{input[:build_number]})")
+    end
+    if build.uses_non_exempt_encryption.nil?
+      UI.user_error!("The exact build still needs its export-compliance answer in App Store Connect")
+    end
+
+    deliver(**input, api_key: api_key, submit_for_review: false, run_precheck_before_submit: false)
+    unless check_app_store_metadata(api_key: api_key, app_identifier: input[:app_identifier], include_in_app_purchases: false)
+      UI.user_error!("App Store metadata precheck did not pass")
+    end
+    version = remote.get_edit_app_store_version(platform: platform)
+    unless version && version.version_string == input[:app_version]
+      UI.user_error!("Could not find the editable iOS version #{input[:app_version]} after uploading its metadata")
+    end
+    version.select_build(build_id: build.id)
+    version = Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: version.id, includes: "build")
+    unless version&.build&.id == build.id
+      UI.user_error!("App Store Connect did not confirm the exact selected build")
+    end
+    release_type = Spaceship::ConnectAPI::AppStoreVersion::ReleaseType
+    planned_release = input[:automatic_release] ? release_type::AFTER_APPROVAL : release_type::MANUAL
+    unless version.release_type == planned_release
+      UI.user_error!("App Store Connect did not confirm the requested release mode")
+    end
+    UI.success("Prepared #{app['name']} #{input[:app_version]} (#{input[:build_number]}) in App Store Connect")
+    UI.message("In App Store Connect, use Add for Review to put this app version and #{product_id} in the same draft before submitting.")
   end
 
   desc "Push reviewed store metadata and screenshots without submitting for review"

@@ -20,8 +20,9 @@ External (release role only, from a clean checkout of origin/main):
   metadata <App>           Push reviewed store metadata and screenshots, no submission
   beta <App>               Upload to TestFlight without tester distribution, then tag
   submit <App> <build>     Submit that processed build for App Store review
+  prepare <App> <build>    Prepare that processed build for joint review in App Store Connect
 
-Public release after Apple approval follows RELEASE_AFTER_APPROVAL (default true).
+Release scheduling after Apple approval follows RELEASE_AFTER_APPROVAL (default true).
 EOF
     exit 64
 }
@@ -95,12 +96,12 @@ PY
         git push --quiet origin "refs/tags/$tag"
         echo "Uploaded and tagged $tag. Wait for processing, then: Release/local_release.sh status $app"
         ;;
-    submit)
-        [[ "$build_number" =~ ^[1-9][0-9]*$ ]] || { echo "submit needs the exact processed build number." >&2; exit 64; }
+    submit|prepare)
+        [[ "$build_number" =~ ^[1-9][0-9]*$ ]] || { echo "$command needs the exact processed build number." >&2; exit 64; }
         require_clean_main
         resolve_xcodegen
         load_release_credentials
-        lane submit_review "app:$app" "build_number:$build_number" \
+        lane "${command}_review" "app:$app" "build_number:$build_number" \
             "release_after_approval:${RELEASE_AFTER_APPROVAL:-true}"
         ;;
     *)
