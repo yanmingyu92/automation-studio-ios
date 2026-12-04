@@ -119,14 +119,15 @@ Release/local_release.sh archive Lanternfold       # signed IPA, no upload
 Release/local_release.sh metadata Lanternfold      # reviewed listing text and screenshots
 Release/local_release.sh beta Lanternfold          # TestFlight upload, then tag
 Release/local_release.sh status Lanternfold        # processing and review state
-Release/local_release.sh submit Lanternfold 7      # review submission for build 7
+Release/local_release.sh prepare Lanternfold 7     # prepare build 7 for joint app and IAP review
+Release/local_release.sh submit MothAndTide 5      # review submission for an app without IAP
 ```
 
-- **Checkout.** `archive`, `metadata`, `beta`, and `submit` refuse to run unless the tree is clean and `HEAD` is the current `origin/main`. Use a dedicated worktree; never discard someone's changes to satisfy this.
+- **Checkout.** `archive`, `metadata`, `beta`, `prepare`, and `submit` refuse to run unless the tree is clean and `HEAD` is the current `origin/main`. Use a dedicated worktree; never discard someone's changes to satisfy this.
 - **Credentials.** The App Store Connect key is the single `AuthKey_<id>.p8` in `~/.appstoreconnect/private_keys`. The issuer ID and team ID are login-Keychain items `automation-studio-asc-issuer-id` and `automation-studio-development-team`, added once by the account holder with `security add-generic-password -a "$USER" -s <item> -w`. None of these enter the repository, an issue, or a log.
 - **Signing.** `RELEASE_SIGNING=automatic` uses Xcode cloud-managed signing with the account signed in on this Mac and `-allowProvisioningUpdates`. Match is not used. The channel never registers devices and never creates or revokes certificates by hand.
 - **Build numbers.** `beta` computes the next build from TestFlight, uses it for that build only, restores `Version.xcconfig`, and pushes the tag `<App>/<marketing>-<build>`. `DerivedData/Exports/<App>/release-metadata.json` records the commit and build.
-- **Public release.** `submit` passes `release_after_approval:true` unless `RELEASE_AFTER_APPROVAL=false` is set. Apple approval is external; `status` reports it and never assumes it.
+- **Public release.** `prepare` and `submit` set release after approval unless `RELEASE_AFTER_APPROVAL=false` is set. Check the selected release mode in the joint draft before submitting in App Store Connect. Apple approval is external; `status` reports it and never assumes it.
 - **Toolchain.** Homebrew Ruby and a bundle under `~/.bundle/automation-studio-ios`; `Release/local_env.sh` sets both and opts out of Fastlane usage reporting.
 
 ### Merge gate without hosted CI
@@ -172,6 +173,12 @@ Review the processed build in App Store Connect and perform any remaining real S
 
 Store reviewed Fastlane Deliver metadata under `Release/metadata/<App>/` and real screenshots under `Release/screenshots/<App>/`. The lane refuses missing directories and never generates substitutes.
 
+For a first In-App Purchase declared in `Release/apps.json` with `first_iap_review_product_id`, run `Release/local_release.sh prepare <App> <build>` after the build processes. The lane checks readiness, the exact product state and the exact valid build, uploads the reviewed listing and screenshots, runs the metadata precheck, and selects the build in App Store Connect. In App Store Connect, verify the selected build and release mode, then use **Add for Review** to put the app version and its first In-App Purchase in the same draft. Submit that draft through App Store Connect. Apple's [first In-App Purchase submission instructions](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase) describe this flow.
+
+The API-key metadata precheck covers listing metadata. In-App Purchase configuration and Sandbox verification remain required by repository readiness.
+
+For an app without a pending first In-App Purchase declared for joint review, use `Release/local_release.sh submit <App> <build>` or the workflow below.
+
 Run `iOS Release` with one selected app (`all` is rejected for this stage) and:
 
 - `stage`: `submit_review`.
@@ -182,7 +189,7 @@ Equivalent command:
 
 ```bash
 bundle exec fastlane ios submit_review \
-  app:FieldReport \
+  app:MothAndTide \
   build_number:42 \
   release_after_approval:false
 ```
