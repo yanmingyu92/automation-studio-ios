@@ -182,7 +182,7 @@ struct Pill: View {
     var body: some View {
         HStack(spacing: 4) {
             if let systemImage {
-                Image(systemName: systemImage)
+                DecorativeSymbol(systemImage)
             }
             Text(text)
         }
@@ -190,6 +190,35 @@ struct Pill: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(Palette.ink.opacity(0.08), in: Capsule())
+    }
+}
+
+/// An SF Symbol that only decorates nearby text. VoiceOver and the accessibility tree skip it,
+/// so its symbol name ("Show Map", "Forward") is never read; the text carries the meaning.
+struct DecorativeSymbol: View {
+    let name: String
+
+    nonisolated init(_ name: String) {
+        self.name = name
+    }
+
+    var body: some View {
+        Image(systemName: name)
+            .accessibilityRepresentation { EmptyView() }
+            .accessibilityHidden(true)
+    }
+}
+
+extension Label where Title == Text, Icon == DecorativeSymbol {
+    /// A label whose icon is decorative; only the title is spoken.
+    init(_ titleKey: LocalizedStringKey, decorativeSymbol: String) {
+        self.init { Text(titleKey) } icon: { DecorativeSymbol(decorativeSymbol) }
+    }
+
+    /// A label for a runtime string whose icon is decorative; only the title is spoken.
+    @_disfavoredOverload
+    init<S: StringProtocol>(_ title: S, decorativeSymbol: String) {
+        self.init { Text(title) } icon: { DecorativeSymbol(decorativeSymbol) }
     }
 }
 

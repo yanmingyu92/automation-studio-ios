@@ -146,7 +146,7 @@ struct HomeView: View {
             Button {
                 navigator.play(dailySource, isPro: store.isPro)
             } label: {
-                Label(dailyButtonTitle, systemImage: solved ? "checkmark.circle.fill" : "play.fill")
+                Label(dailyButtonTitle, decorativeSymbol: solved ? "checkmark.circle.fill" : "play.fill")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
@@ -211,13 +211,12 @@ struct HomeView: View {
         Button(action: action) {
             Card {
                 HStack(spacing: 12) {
-                    Image(systemName: systemImage)
+                    DecorativeSymbol(systemImage)
                         .font(.title3.weight(.semibold))
                         .dynamicTypeSize(...DynamicTypeSize.large)
                         .foregroundStyle(Palette.boardLine)
                         .frame(width: 44, height: 44)
                         .background(tint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title)
                             .font(.headline)
@@ -227,10 +226,9 @@ struct HomeView: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Image(systemName: "chevron.right")
+                    DecorativeSymbol("chevron.right")
                         .foregroundStyle(.tertiary)
                         .dynamicTypeSize(...DynamicTypeSize.large)
-                        .accessibilityHidden(true)
                 }
             }
         }

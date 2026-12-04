@@ -133,11 +133,11 @@ struct PackView: View {
                 Text("\(level + 1)")
                     .font(.title3.bold())
                 if locked {
-                    Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.secondary)
+                    DecorativeSymbol("lock.fill").font(.caption2).foregroundStyle(.secondary)
                 } else if solved, let record {
                     Text(Clock.text(record.elapsed)).font(.caption2.monospacedDigit())
                 } else {
-                    Image(systemName: started ? "circle.lefthalf.filled" : "circle")
+                    DecorativeSymbol(started ? "circle.lefthalf.filled" : "circle")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -247,7 +247,7 @@ struct EndlessView: View {
                         )
                         navigator.play(.endless(id: UUID().uuidString, request: request), isPro: true)
                     } label: {
-                        Label("Grow a new garden", systemImage: "leaf.fill")
+                        Label("Grow a new garden", decorativeSymbol: "leaf.fill")
                     }
                 }
                 let unfinished = records.filter { !$0.isComplete }

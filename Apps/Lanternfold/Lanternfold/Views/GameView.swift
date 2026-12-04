@@ -302,8 +302,10 @@ struct GameView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button(isPanningBoard ? "Resume playing" : "Pan board", systemImage: isPanningBoard ? "hand.tap" : "hand.draw") {
+            Button {
                 isPanningBoard.toggle()
+            } label: {
+                Label(isPanningBoard ? "Resume playing" : "Pan board", decorativeSymbol: isPanningBoard ? "hand.tap" : "hand.draw")
             }
             .buttonStyle(.bordered)
         }
@@ -340,20 +342,20 @@ struct GameView: View {
             Button {
                 session.undo()
             } label: {
-                Label("Undo", systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity)
+                Label("Undo", decorativeSymbol: "arrow.uturn.backward").frame(maxWidth: .infinity)
             }
             .disabled(!session.canUndo)
             Button {
                 confirmingClear = true
             } label: {
-                Label("Clear", systemImage: "trash").frame(maxWidth: .infinity)
+                Label("Clear", decorativeSymbol: "trash").frame(maxWidth: .infinity)
             }
             .disabled(!session.hasMarks)
             Button {
                 session.requestHint()
                 hintRevealRequest += 1
             } label: {
-                Label("Hint", systemImage: "sparkles").frame(maxWidth: .infinity)
+                Label("Hint", decorativeSymbol: "sparkles").frame(maxWidth: .infinity)
             }
         }
         .buttonStyle(.bordered)
@@ -441,19 +443,19 @@ struct GameView: View {
                         Button {
                             navigator.play(next, isPro: store.isPro, replacingCurrent: true)
                         } label: {
-                            Label(open ? "Next garden" : "More gardens · Full Garden", systemImage: open ? "arrow.right" : "lock.open.fill")
+                            Label(open ? "Next garden" : "More gardens · Full Garden", decorativeSymbol: open ? "arrow.right" : "lock.open.fill")
                         }
                         .buttonStyle(.borderedProminent)
                     } else {
                         Button {
                             if !navigator.path.isEmpty { navigator.path.removeLast() }
                         } label: {
-                            Label("Done", systemImage: "checkmark")
+                            Label("Done", decorativeSymbol: "checkmark")
                         }
                         .buttonStyle(.borderedProminent)
                     }
                     ShareLink(item: session.shareText(streak: isOnDayDaily ? summary.currentStreak : 0)) {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                        Label("Share", decorativeSymbol: "square.and.arrow.up")
                     }
                     .buttonStyle(.bordered)
                 }
@@ -470,7 +472,7 @@ struct GameView: View {
                                     : "Notifications are off for Lanternfold. You can allow them in iOS Settings."
                             }
                         } label: {
-                            Label("Remind me about tomorrow's garden", systemImage: "bell")
+                            Label("Remind me about tomorrow's garden", decorativeSymbol: "bell")
                         }
                         .font(.subheadline)
                     }
@@ -478,7 +480,7 @@ struct GameView: View {
                         Button {
                             navigator.showingPaywall = true
                         } label: {
-                            Label("Want another? Endless is part of the Full Garden", systemImage: "infinity")
+                            Label("Want another? Endless is part of the Full Garden", decorativeSymbol: "infinity")
                         }
                         .font(.subheadline)
                     }
