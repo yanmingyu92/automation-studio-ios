@@ -133,11 +133,11 @@ struct PackView: View {
                 Text("\(level + 1)")
                     .font(.title3.bold())
                 if locked {
-                    Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.secondary)
+                    DecorativeSymbol("lock.fill").font(.caption2).foregroundStyle(.secondary)
                 } else if solved, let record {
                     Text(Clock.text(record.elapsed)).font(.caption2.monospacedDigit())
                 } else {
-                    Image(systemName: started ? "circle.lefthalf.filled" : "circle")
+                    DecorativeSymbol(started ? "circle.lefthalf.filled" : "circle")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -198,9 +198,13 @@ struct ArchiveView: View {
                     Image(systemName: "lock.fill").foregroundStyle(.secondary)
                         .accessibilityLabel("Full Garden")
                 } else if let record, record.isComplete {
-                    Label(Clock.text(record.elapsed), systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(Color.accentColor)
-                        .accessibilityLabel("Solved in \(Clock.spoken(record.elapsed))")
+                    Label {
+                        Text(Clock.text(record.elapsed))
+                            .accessibilityLabel("Solved in \(Clock.spoken(record.elapsed))")
+                    } icon: {
+                        DecorativeSymbol("checkmark.circle.fill")
+                    }
+                    .foregroundStyle(Color.accentColor)
                 } else if record?.isStarted == true {
                     Text("In progress").foregroundStyle(.secondary)
                 }
@@ -247,7 +251,7 @@ struct EndlessView: View {
                         )
                         navigator.play(.endless(id: UUID().uuidString, request: request), isPro: true)
                     } label: {
-                        Label("Grow a new garden", systemImage: "leaf.fill")
+                        Label("Grow a new garden", decorativeSymbol: "leaf.fill")
                     }
                 }
                 let unfinished = records.filter { !$0.isComplete }
@@ -270,7 +274,7 @@ struct EndlessView: View {
             } else {
                 Section {
                     VStack(alignment: .leading, spacing: 10) {
-                        Label("Endless is part of the Full Garden", systemImage: "infinity")
+                        Label("Endless is part of the Full Garden", decorativeSymbol: "infinity")
                             .font(.headline)
                         Text("Grow a fresh, uniquely solvable garden whenever you like: any size from 5×5 to 9×9, any difficulty, with or without stones.")
                             .foregroundStyle(.secondary)
