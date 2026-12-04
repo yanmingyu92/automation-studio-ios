@@ -97,7 +97,9 @@ def main():
         slug = name.lower()
         directory = OUTPUT / slug
         directory.mkdir(exist_ok=True)
-        if app["product_ids"]:
+        if name == "Lanternfold":
+            privacy_purchases = "<h2>Purchases</h2><p>Apple processes the one-time Full Garden purchase and handles payment details. StoreKit supplies purchase status so the app can unlock the Full Garden.</p>"
+        elif app["product_ids"]:
             privacy_purchases = "<h2>Purchases</h2><p>App Store purchases and subscriptions are processed by Apple. The developer receives transaction status needed to provide purchased features, not your full payment-card details.</p>"
         else:
             privacy_purchases = "<h2>Purchases</h2><p>The app has no in-app purchases. Any App Store purchase of the app is processed by Apple, and the app does not receive your payment details.</p>"
@@ -114,7 +116,9 @@ def main():
 {privacy_choices}
 <h2>Policy updates</h2><p>Material changes will be reflected on this page before the corresponding app release.</p></section>"""
         (directory / "privacy.html").write_text(page(f"{name} Privacy", privacy_body), encoding="utf-8")
-        if app["product_ids"]:
+        if name == "Lanternfold":
+            purchase_help = "<h2>Purchases</h2><p>To restore the one-time Full Garden purchase, choose Restore purchase in the app while signed in with the Apple Account used for the original purchase. Apple handles refund requests.</p>"
+        elif app["product_ids"]:
             purchase_help = "<h2>Purchases</h2><p>Use Restore Purchases in the app with the Apple Account used for the original purchase. Subscription management and refunds are handled through your Apple Account.</p>"
         else:
             purchase_help = "<h2>Purchases</h2><p>This app has no in-app purchases. If you bought the app on the App Store, download it again from the purchase history of the Apple Account you used. Refunds are handled through your Apple Account.</p>"

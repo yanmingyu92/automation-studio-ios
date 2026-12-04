@@ -52,7 +52,7 @@
         "store_metadata": {"verified": false, "verified_at": null, "evidence": ""},
         "physical_gameplay": {"verified": false, "verified_at": null, "evidence": ""},
         "accessibility": {"verified": false, "verified_at": null, "evidence": ""},
-        "storekit_sandbox": {"verified": false, "verified_at": null, "evidence": ""},
+        "storekit_sandbox": {"verified": true, "verified_at": "2026-12-04T00:02:00Z", "evidence": "December 3, 2026 on a physical iPhone 12 Pro Max (iOS 27.2.1) via iPhone Mirroring. Development-signed Release 1.0.0 (1) from PR #27 head 14bde330, with the same Lanternfold app tree as merge dcd7d1f. The Apple sandbox sheet identified the non-consumable Full Garden at US$3.99 as a test without a charge. The purchase unlocked The Full Garden. Restore purchase then reported success on the same sandbox account and install. Endless generated and opened a new 7x7 garden."},
         "screenshots": {"verified": false, "verified_at": null, "evidence": ""}
       }
     },
@@ -60,8 +60,8 @@
       "checks": {
         "app_store_connect_app": {"verified": false, "verified_at": null, "evidence": ""},
         "agreements_tax_banking": {"verified": false, "verified_at": null, "evidence": ""},
-        "support_privacy_live": {"verified": false, "verified_at": null, "evidence": ""},
-        "in_app_products": {"verified": false, "verified_at": null, "evidence": ""},
+        "support_privacy_live": {"verified": true, "verified_at": "2026-12-03T23:54:00Z", "evidence": "December 3, 2026 public HTTPS GETs returned 200 for /mothandtide/support.html and /mothandtide/privacy.html after PR #25 merged to main at 67da1bc. Both responses matched the committed support and privacy pages byte for byte."},
+        "in_app_products": {"verified": true, "verified_at": "2026-12-03T23:45:00Z", "evidence": "Read-only App Store Connect API checks for app 6842611841 showed US storefront upfront price USD 2.99 and zero In-App Purchases. Release/apps.json product_ids is empty and the original App Store preparation describes a paid-upfront iPhone game."},
         "store_metadata": {"verified": false, "verified_at": null, "evidence": ""},
         "physical_gameplay": {"verified": false, "verified_at": null, "evidence": ""},
         "accessibility": {"verified": false, "verified_at": null, "evidence": ""},
