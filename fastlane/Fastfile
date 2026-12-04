@@ -94,10 +94,22 @@ def validated_review_build(input, remote)
   unless matches.size == 1 && build.processing_state == Spaceship::ConnectAPI::Build::ProcessingState::VALID
     UI.user_error!("App Store Connect must have one VALID iOS build for #{input[:app_version]} (#{input[:build_number]})")
   end
-  if build.uses_non_exempt_encryption.nil?
-    UI.user_error!("The exact build still needs its export-compliance answer in App Store Connect")
-  end
+  require_exempt_encryption_answer(build, input)
   build
+end
+
+
+# Fail closed: only an explicit `false` usesNonExemptEncryption answer may reach review.
+# `true`, nil (unanswered), or any other value stops the lane before any review call.
+def require_exempt_encryption_answer(build, input)
+  answer = build.respond_to?(:uses_non_exempt_encryption) ? build.uses_non_exempt_encryption : nil
+  return if answer.equal?(false)
+
+  label = "#{input[:app_version]} (#{input[:build_number]})"
+  if answer.nil?
+    UI.user_error!("Build #{label} has no export-compliance answer (usesNonExemptEncryption is unset) in App Store Connect; it must read false before review")
+  end
+  UI.user_error!("Build #{label} reads usesNonExemptEncryption=#{answer.inspect} in App Store Connect; only false may go to review. Ask the owner before changing any export-compliance answer")
 end
 
 
