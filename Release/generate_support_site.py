@@ -86,6 +86,27 @@ def page(title, body):
 """
 
 
+GENERATED_PAGES = {"privacy.html", "support.html"}
+
+
+def publish_docs(config):
+    # docs/ also holds committed files the generator does not own, such as
+    # release-automation.md; replace only the generated site.
+    docs = ROOT / "docs"
+    docs.mkdir(exist_ok=True)
+    slugs = {app["name"].lower() for app in config["apps"]}
+    for child in docs.iterdir():
+        # A page directory for an app that is no longer registered.
+        if child.is_dir() and child.name not in slugs and {p.name for p in child.iterdir()} <= GENERATED_PAGES:
+            shutil.rmtree(child)
+    for name in ("styles.css", "index.html"):
+        shutil.copy2(OUTPUT / name, docs / name)
+    for slug in sorted(slugs):
+        if (docs / slug).exists():
+            shutil.rmtree(docs / slug)
+        shutil.copytree(OUTPUT / slug, docs / slug)
+
+
 def main():
     config = json.loads((ROOT / "Release" / "apps.json").read_text(encoding="utf-8"))
     OUTPUT.mkdir(parents=True, exist_ok=True)
@@ -129,10 +150,8 @@ def main():
         links.append(f"<li><strong>{html.escape(name)}</strong>: <a href='{slug}/privacy.html'>Privacy</a> · <a href='{slug}/support.html'>Support</a></li>")
     index_body = f"<section><h1>App Studio Legal and Support</h1><p>Privacy and support information for applications in preparation. These pages do not claim that the applications are currently available on the App Store.</p><ul>{''.join(links)}</ul></section>"
     (OUTPUT / "index.html").write_text(page("App Studio", index_body).replace('href="../styles.css"', 'href="styles.css"').replace('href="../index.html"', 'href="index.html"'), encoding="utf-8")
+    publish_docs(config)
     docs = ROOT / "docs"
-    if docs.exists():
-        shutil.rmtree(docs)
-    shutil.copytree(OUTPUT, docs)
     print(f"Generated support site for {len(config['apps'])} apps at {OUTPUT} and {docs}")
 
 
