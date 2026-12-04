@@ -36,6 +36,7 @@ struct BoardView: View {
     @AppStorage(SettingKey.dimBlocked) private var dimBlocked = true
     @AppStorage(SettingKey.lanternFirst) private var lanternFirst = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
     private enum StrokeMode {
         case undecided, paint, erase, ignore
@@ -72,23 +73,29 @@ struct BoardView: View {
                 BoardLines(size: size, regions: session.puzzle.regions, heavy: false)
                     .stroke(Palette.boardLine.opacity(0.18), lineWidth: 1)
                     .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                 BoardLines(size: size, regions: session.puzzle.regions, heavy: true)
                     .stroke(Palette.boardLine, style: StrokeStyle(lineWidth: max(2.5, step * 0.07), lineCap: .round))
                     .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
             .frame(width: side, height: side)
             .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: corner, style: .continuous)
                     .stroke(Palette.boardLine, lineWidth: max(3, step * 0.08))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
             .contentShape(Rectangle())
             .overlay {
                 RoundedRectangle(cornerRadius: corner, style: .continuous)
                     .fill(Palette.glow.opacity(celebrating ? 0.16 : 0))
                     .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
-            .gesture(interactive ? stroke(step: step) : nil)
+            // VoiceOver explores and activates individual cells through their accessibility actions.
+            .gesture(interactive && !voiceOverEnabled ? stroke(step: step) : nil)
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .aspectRatio(1, contentMode: .fit)
@@ -181,6 +188,7 @@ struct BoardView: View {
             }
         }
         .animation(reduceMotion ? nil : .spring(duration: 0.22), value: mark)
+        .contentShape(.interaction, Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(cellLabel(cell))
         .accessibilityValue(cellValue(cell, mark: mark, isStone: isStone, inConflict: inConflict, isTarget: isTarget))
