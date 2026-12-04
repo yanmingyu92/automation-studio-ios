@@ -81,6 +81,7 @@ struct BoardView: View {
             .overlay {
                 RoundedRectangle(cornerRadius: corner, style: .continuous)
                     .stroke(Palette.boardLine, lineWidth: max(3, step * 0.08))
+                    .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
             .overlay {
@@ -181,6 +182,7 @@ struct BoardView: View {
             }
         }
         .animation(reduceMotion ? nil : .spring(duration: 0.22), value: mark)
+        .contentShape(.interaction, Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(cellLabel(cell))
         .accessibilityValue(cellValue(cell, mark: mark, isStone: isStone, inConflict: inConflict, isTarget: isTarget))
