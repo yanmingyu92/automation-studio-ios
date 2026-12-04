@@ -33,4 +33,4 @@ MADE TO BE COMFORTABLE
 • Optional sounds and haptics
 • An optional daily reminder, scheduled on your device
 • Light and dark appearance
-• VoiceOver labels for every cell, with actions to place a lantern, mark a cell empty or clear it
+• VoiceOver labels for every cell; while you play a garden, every cell except a stone has actions to place a lantern, mark it empty or clear it
