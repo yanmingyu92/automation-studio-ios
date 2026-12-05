@@ -437,13 +437,20 @@ struct GameView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.accentColor)
                 }
-                HStack {
+                // At accessibility sizes the two buttons share no row: each takes the full
+                // card width so its label wraps only between words.
+                let stacked = dynamicTypeSize.isAccessibilitySize
+                let layout = stacked
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                    : AnyLayout(HStackLayout())
+                layout {
                     if let next = source.next {
                         let open = next.isUnlocked(isPro: store.isPro)
                         Button {
                             navigator.play(next, isPro: store.isPro, replacingCurrent: true)
                         } label: {
                             Label(open ? "Next garden" : "More gardens · Full Garden", decorativeSymbol: open ? "arrow.right" : "lock.open.fill")
+                                .fillsWidth(stacked)
                         }
                         .buttonStyle(.borderedProminent)
                     } else {
@@ -451,14 +458,17 @@ struct GameView: View {
                             if !navigator.path.isEmpty { navigator.path.removeLast() }
                         } label: {
                             Label("Done", decorativeSymbol: "checkmark")
+                                .fillsWidth(stacked)
                         }
                         .buttonStyle(.borderedProminent)
                     }
                     ShareLink(item: session.shareText(streak: isOnDayDaily ? summary.currentStreak : 0)) {
                         Label("Share", decorativeSymbol: "square.and.arrow.up")
+                            .fillsWidth(stacked)
                     }
                     .buttonStyle(.bordered)
                 }
+                .buttonBorderShape(stacked ? .roundedRectangle : .automatic)
                 if isOnDayDaily {
                     if let reminderNote {
                         Text(reminderNote).font(.footnote).foregroundStyle(.secondary)
@@ -530,6 +540,18 @@ private struct GameStatusRow: View {
                     .accessibilityLabel("Time \(Clock.spoken(seconds))")
             }
             .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+}
+
+private extension View {
+    /// Stretches a stacked button's label across the row; leaves the view untouched otherwise.
+    @ViewBuilder
+    func fillsWidth(_ enabled: Bool) -> some View {
+        if enabled {
+            frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            self
         }
     }
 }
