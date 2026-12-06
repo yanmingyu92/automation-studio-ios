@@ -8,13 +8,15 @@ TOOLS="$ROOT/DerivedData/Tools"
 DESTINATION="$TOOLS/XcodeGen-$VERSION"
 EXECUTABLE="$DESTINATION/bin/xcodegen"
 
+# A cached copy is reused only when `--version` exits 0 and prints the pinned version.
 if [[ -x "$EXECUTABLE" ]]; then
-    actual_version=$("$EXECUTABLE" --version)
-    if [[ "$actual_version" == "Version: $VERSION" ]]; then
+    status=0
+    actual_version=$("$EXECUTABLE" --version 2>/dev/null) || status=$?
+    if [[ $status -eq 0 && "$actual_version" == "Version: $VERSION" ]]; then
         echo "$EXECUTABLE"
         exit 0
     fi
-    echo "Unexpected XcodeGen at $EXECUTABLE: $actual_version" >&2
+    echo "Unexpected XcodeGen at $EXECUTABLE: exited $status and reported '$actual_version'; delete $DESTINATION to download it again." >&2
     exit 1
 fi
 
@@ -28,5 +30,11 @@ curl --fail --location --silent --show-error \
 echo "$SHA256  $ARCHIVE" | shasum -a 256 -c - >&2
 unzip -q "$ARCHIVE" -d "$TEMPORARY"
 mv "$TEMPORARY/xcodegen" "$DESTINATION"
-"$EXECUTABLE" --version >&2
+status=0
+actual_version=$("$EXECUTABLE" --version 2>/dev/null) || status=$?
+if [[ $status -ne 0 || "$actual_version" != "Version: $VERSION" ]]; then
+    echo "Downloaded XcodeGen at $EXECUTABLE exited $status and reported '$actual_version'; expected 'Version: $VERSION'." >&2
+    exit 1
+fi
+echo "$actual_version" >&2
 echo "$EXECUTABLE"
