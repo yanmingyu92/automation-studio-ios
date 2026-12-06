@@ -23,33 +23,65 @@ keychain_value() {
 
 # Resolve the pinned XcodeGen: XCODEGEN_PATH, else the workspace copy, else the verified
 # download. Every app sets `settingPresets: none`, so all three produce identical projects;
-# only the version must match. An explicit XCODEGEN_PATH that is not an executable file is
-# an error, never a reason to fall back. The exported path is absolute and physically
-# resolved, so callers can change directory and still run the binary that was checked.
+# only the version must match. A candidate is accepted only when `--version` exits 0 and
+# prints exactly the pinned version. An explicit XCODEGEN_PATH that is not an executable
+# file or fails that check is an error, never a reason to fall back; a workspace copy that
+# fails it is rejected and resolution falls through to the verified download. The exported
+# path is absolute and physically resolved, so callers can change directory and still run
+# the binary that was checked.
 XCODEGEN_VERSION="2.46.0"
-resolve_xcodegen() {
-    if [[ -n "${XCODEGEN_PATH:-}" ]]; then
-        if [[ "$XCODEGEN_PATH" != /* ]]; then
-            XCODEGEN_PATH="$LOCAL_ENV_CALLER_DIR/$XCODEGEN_PATH"
-        fi
-        if [[ ! -f "$XCODEGEN_PATH" || ! -x "$XCODEGEN_PATH" ]]; then
-            echo "XCODEGEN_PATH=$XCODEGEN_PATH is not an executable file; fix or unset it." >&2
-            return 1
-        fi
-    elif [[ -x "$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen" ]]; then
-        XCODEGEN_PATH="$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen"
-    else
-        XCODEGEN_PATH=$("$RELEASE_ROOT/Release/install_xcodegen.sh") || return
-    fi
-    local directory
-    directory=$(cd -P -- "$(dirname -- "$XCODEGEN_PATH")" && pwd -P) || return
-    XCODEGEN_PATH="$directory/$(basename -- "$XCODEGEN_PATH")"
-    local actual_version
-    actual_version=$("$XCODEGEN_PATH" --version 2>/dev/null)
-    if [[ "$actual_version" != "Version: $XCODEGEN_VERSION" ]]; then
-        echo "XcodeGen at $XCODEGEN_PATH reports '$actual_version'; expected $XCODEGEN_VERSION." >&2
+
+# Succeeds only when the XcodeGen at $1 exits 0 and reports the pinned version; otherwise
+# names the path, exit status and output on stderr.
+xcodegen_version_ok() {
+    local actual_version status
+    actual_version=$("$1" --version 2>/dev/null)
+    status=$?
+    if [[ $status -ne 0 || "$actual_version" != "Version: $XCODEGEN_VERSION" ]]; then
+        echo "XcodeGen at $1 exited $status and reported '$actual_version'; expected exit 0 and 'Version: $XCODEGEN_VERSION'." >&2
         return 1
     fi
+}
+
+# Prints the absolute, physically resolved form of the path in $1.
+physical_path() {
+    local directory
+    directory=$(cd -P -- "$(dirname -- "$1")" && pwd -P) || return
+    printf '%s\n' "$directory/$(basename -- "$1")"
+}
+
+resolve_xcodegen() {
+    local candidate
+    if [[ -n "${XCODEGEN_PATH:-}" ]]; then
+        candidate=$XCODEGEN_PATH
+        if [[ "$candidate" != /* ]]; then
+            candidate="$LOCAL_ENV_CALLER_DIR/$candidate"
+        fi
+        if [[ ! -f "$candidate" || ! -x "$candidate" ]]; then
+            echo "XCODEGEN_PATH=$candidate is not an executable file; fix or unset it." >&2
+            return 1
+        fi
+        candidate=$(physical_path "$candidate") || return 1
+        if ! xcodegen_version_ok "$candidate"; then
+            echo "XCODEGEN_PATH is explicit, so there is no fallback; fix or unset it." >&2
+            return 1
+        fi
+    else
+        candidate=""
+        if [[ -x "$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen" ]]; then
+            candidate=$(physical_path "$RELEASE_ROOT/.tools/XcodeGen/bin/xcodegen") || return 1
+            if ! xcodegen_version_ok "$candidate"; then
+                echo "Rejected the workspace copy; falling back to the verified download." >&2
+                candidate=""
+            fi
+        fi
+        if [[ -z "$candidate" ]]; then
+            candidate=$("$RELEASE_ROOT/Release/install_xcodegen.sh") || return 1
+            candidate=$(physical_path "$candidate") || return 1
+            xcodegen_version_ok "$candidate" || return 1
+        fi
+    fi
+    XCODEGEN_PATH=$candidate
     export XCODEGEN_PATH
 }
 
