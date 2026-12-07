@@ -31,14 +31,17 @@ keychain_value() {
 # the binary that was checked.
 XCODEGEN_VERSION="2.46.0"
 
-# Succeeds only when the XcodeGen at $1 exits 0 and reports the pinned version; otherwise
-# names the path, exit status and output on stderr.
+# Succeeds only when the XcodeGen at $1 exits 0 and its stdout is exactly the pinned
+# version; otherwise names the path, exit status, stdout and stderr on stderr.
 xcodegen_version_ok() {
-    local actual_version status
-    actual_version=$("$1" --version 2>/dev/null)
+    local actual_version errors error_file status
+    error_file=$(mktemp "${TMPDIR:-/tmp}/xcodegen-version.XXXXXX") || return 1
+    actual_version=$("$1" --version 2>"$error_file")
     status=$?
+    errors=$(cat -- "$error_file")
+    rm -f -- "$error_file"
     if [[ $status -ne 0 || "$actual_version" != "Version: $XCODEGEN_VERSION" ]]; then
-        echo "XcodeGen at $1 exited $status and reported '$actual_version'; expected exit 0 and 'Version: $XCODEGEN_VERSION'." >&2
+        echo "XcodeGen at $1 exited $status with stdout '$actual_version' and stderr '$errors'; expected exit 0 and stdout 'Version: $XCODEGEN_VERSION'." >&2
         return 1
     fi
 }

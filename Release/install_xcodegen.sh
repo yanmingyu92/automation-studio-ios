@@ -10,13 +10,17 @@ TOOLS="$ROOT/DerivedData/Tools"
 DESTINATION="$TOOLS/XcodeGen-$VERSION"
 EXECUTABLE="$DESTINATION/bin/xcodegen"
 
-# Succeeds only when the XcodeGen at $1 exits 0 and prints the pinned version; otherwise
-# names the path, exit status and output on stderr after the prefix in $2.
+# Succeeds only when the XcodeGen at $1 exits 0 and its stdout is exactly the pinned
+# version; otherwise names the path, exit status, stdout and stderr on stderr after the
+# prefix in $2.
 version_ok() {
-    local status=0 actual_version
-    actual_version=$("$1" --version 2>/dev/null) || status=$?
+    local status=0 actual_version errors error_file
+    error_file=$(mktemp "${TMPDIR:-/tmp}/xcodegen-version.XXXXXX")
+    actual_version=$("$1" --version 2>"$error_file") || status=$?
+    errors=$(cat -- "$error_file")
+    rm -f -- "$error_file"
     if [[ $status -ne 0 || "$actual_version" != "Version: $VERSION" ]]; then
-        echo "$2 XcodeGen at $1 exited $status and reported '$actual_version'; expected exit 0 and 'Version: $VERSION'." >&2
+        echo "$2 XcodeGen at $1 exited $status with stdout '$actual_version' and stderr '$errors'; expected exit 0 and stdout 'Version: $VERSION'." >&2
         return 1
     fi
 }
@@ -42,10 +46,25 @@ echo "$SHA256  $ARCHIVE" | shasum -a 256 -c - >&2
 unzip -q "$ARCHIVE" -d "$TEMPORARY"
 version_ok "$TEMPORARY/xcodegen/bin/xcodegen" "Downloaded"
 
-# Swap the verified copy into place; the rejected one is removed with the temporary directory.
+# Swap the verified copy into place; the rejected one is removed with the temporary
+# directory. If promotion fails, the previous copy goes back before that cleanup runs, and
+# if even that fails the temporary directory is kept so the previous copy is never lost.
+PREVIOUS="$TEMPORARY/previous"
 if [[ -e "$DESTINATION" ]]; then
-    mv "$DESTINATION" "$TEMPORARY/rejected"
+    mv "$DESTINATION" "$PREVIOUS"
 fi
-mv "$TEMPORARY/xcodegen" "$DESTINATION"
+if ! mv "$TEMPORARY/xcodegen" "$DESTINATION"; then
+    echo "Could not move the verified XcodeGen into $DESTINATION." >&2
+    if [[ -e "$PREVIOUS" ]]; then
+        if [[ -e "$DESTINATION" ]]; then
+            rm -rf "$DESTINATION" || true
+        fi
+        if ! mv "$PREVIOUS" "$DESTINATION"; then
+            trap - EXIT
+            echo "Could not restore the previous copy; it is kept at $PREVIOUS." >&2
+        fi
+    fi
+    exit 1
+fi
 "$EXECUTABLE" --version >&2
 echo "$EXECUTABLE"
