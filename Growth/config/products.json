@@ -208,6 +208,7 @@
     },
     "Lanternfold": {
       "slug": "lanternfold",
+      "suppressed_experiment_types": ["annual_vs_lifetime_pricing"],
       "category": "daily grid logic puzzle game",
       "app_store_url": "",
       "app_store_status": "UNCONFIGURED — supply a real App Store URL in config/products.json before publishing any link.",
@@ -220,7 +221,7 @@
         "Hints highlight the next logical step and explain why it works",
         "Puzzles are generated on the device and play offline",
         "No ads, no tracking, and no sign-in",
-        "Free: today's daily garden and the two days before it, plus three complete Journey packs with 70 gardens",
+        "Free: today's daily garden and the two days before it, three complete Journey packs with 70 gardens, and the first 3 gardens of each of the three larger packs",
         "A one-time purchase, no subscription, unlocks all 190 Journey gardens, Endless mode, and the daily archive",
         "Progress is saved on the device and can be exported",
         "VoiceOver labels for every cell"

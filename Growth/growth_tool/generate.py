@@ -183,7 +183,8 @@ def _experiments_for_product(product_name, product, analysis):
             "pricing_context": common,
         },
     ]
-    return experiments
+    suppressed = set(product.get("suppressed_experiment_types", []))
+    return [experiment for experiment in experiments if experiment["type"] not in suppressed]
 
 
 def _creative_briefs(product_name, product):
@@ -398,13 +399,13 @@ def _generate_sites(products_config, site_dir, generated_at, label):
             )
         )
     index_body = """    <section class="hero">
-      <p class="eyebrow">Three offline-first product concepts</p>
+      <p class="eyebrow">{} offline-first product concepts</p>
       <h1>Launch pages built around concrete workflows.</h1>
       <p>These static concepts use configured product capabilities only. App Store destinations remain unconfigured until real URLs are supplied.</p>
     </section>
     <ul class="card-grid" aria-label="Products">
 {}
-    </ul>""".format("\n".join(cards))
+    </ul>""".format(len(cards), "\n".join(cards))
     write_text(site_dir / "index.html", _html_page("Launch concepts", index_body, label, navigation, root_relative=True))
     for product_name, product in products_config["products"].items():
         features = "\n".join(
