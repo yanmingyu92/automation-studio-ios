@@ -46,25 +46,46 @@ echo "$SHA256  $ARCHIVE" | shasum -a 256 -c - >&2
 unzip -q "$ARCHIVE" -d "$TEMPORARY"
 version_ok "$TEMPORARY/xcodegen/bin/xcodegen" "Downloaded"
 
-# Swap the verified copy into place; the rejected one is removed with the temporary
-# directory. If promotion fails, the previous copy goes back before that cleanup runs, and
-# if even that fails the temporary directory is kept so the previous copy is never lost.
+# Swap the verified copy into place. `mv` into an existing directory moves the source
+# inside it instead of replacing it, so every move below first requires its target to be
+# absent. The rejected copy is parked in the temporary directory and removed with it only
+# after the new copy is in place. If anything fails once it is parked, it goes back only
+# into a cleared destination; otherwise the temporary directory is kept and its path is
+# printed, so the previous copy is never lost or nested.
+absent() {
+    [[ ! -e "$1" && ! -L "$1" ]]
+}
+
+keep_previous() {
+    trap - EXIT
+    echo "The previous XcodeGen copy is kept at $PREVIOUS; move it back to $DESTINATION by hand or delete both to download again." >&2
+    exit 1
+}
+
 PREVIOUS="$TEMPORARY/previous"
-if [[ -e "$DESTINATION" ]]; then
-    mv "$DESTINATION" "$PREVIOUS"
-fi
-if ! mv "$TEMPORARY/xcodegen" "$DESTINATION"; then
-    echo "Could not move the verified XcodeGen into $DESTINATION." >&2
-    if [[ -e "$PREVIOUS" ]]; then
-        if [[ -e "$DESTINATION" ]]; then
-            rm -rf "$DESTINATION" || true
+if ! absent "$DESTINATION"; then
+    if ! mv "$DESTINATION" "$PREVIOUS" || ! absent "$DESTINATION"; then
+        if ! absent "$PREVIOUS"; then
+            keep_previous
         fi
-        if ! mv "$PREVIOUS" "$DESTINATION"; then
-            trap - EXIT
-            echo "Could not restore the previous copy; it is kept at $PREVIOUS." >&2
-        fi
+        echo "Could not move the rejected XcodeGen out of $DESTINATION; it was left in place." >&2
+        exit 1
     fi
+fi
+if absent "$DESTINATION" && mv "$TEMPORARY/xcodegen" "$DESTINATION" && [[ -x "$EXECUTABLE" ]]; then
+    "$EXECUTABLE" --version >&2
+    echo "$EXECUTABLE"
+    exit 0
+fi
+echo "Could not move the verified XcodeGen into $DESTINATION." >&2
+if absent "$PREVIOUS"; then
     exit 1
 fi
-"$EXECUTABLE" --version >&2
-echo "$EXECUTABLE"
+if ! absent "$DESTINATION"; then
+    rm -rf "$DESTINATION" || true
+fi
+if absent "$DESTINATION" && mv "$PREVIOUS" "$DESTINATION" && absent "$PREVIOUS"; then
+    echo "Restored the previous copy at $DESTINATION." >&2
+    exit 1
+fi
+keep_previous
