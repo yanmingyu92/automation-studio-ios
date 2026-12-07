@@ -120,11 +120,11 @@ def run(args):
         print("Output: " + str(args.output_dir))
         return 0 if any(item["lookup_source"].get("fetched_at_utc") for item in result["competitors"]) else 2
     if args.command == "analyze":
-        result = analyze(load_json(args.input), load_config("products.json"), load_config("analysis.json"), args.output_dir, input_path=args.input)
+        result = analyze(load_json(args.input), load_config("products.json"), load_config("analysis.json"), args.output_dir, input_path=args.input, competitors_config=load_config("competitors.json"))
         print("Analyzed {} products. Output: {}".format(len(result["products"]), args.output_dir))
         return 0
     if args.command == "generate":
-        result = generate(load_json(args.input), load_config("products.json"), args.output_dir)
+        result = generate(load_json(args.input), load_config("products.json"), args.output_dir, competitors_config=load_config("competitors.json"))
         print("Generated {} experiments and {} creative briefs. Output: {}".format(len(result["experiments"]), len(result["creative_briefs"]), args.output_dir))
         return 0
     if args.command == "pipeline":
@@ -138,8 +138,8 @@ def run(args):
             print("error: every competitor lookup failed; partial error output is in " + str(data_dir), file=sys.stderr)
             return 2
         analysis_path = data_dir / "competitors.json"
-        analysis = analyze(fetched, products, load_config("analysis.json"), data_dir, input_path=analysis_path)
-        generated = generate(analysis, products, args.output_dir)
+        analysis = analyze(fetched, products, load_config("analysis.json"), data_dir, input_path=analysis_path, competitors_config=config)
+        generated = generate(analysis, products, args.output_dir, competitors_config=config)
         print("Pipeline complete: {} competitors, {} sampled reviews, {} experiments.".format(
             len(fetched["competitors"]),
             sum(item["sampled_review_count"] for item in fetched["competitors"]),

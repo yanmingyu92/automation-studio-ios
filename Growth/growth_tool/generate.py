@@ -1,7 +1,7 @@
 import html
 from pathlib import Path
 
-from .common import GENERATED_LABEL, utc_now, write_csv, write_json
+from .common import GENERATED_LABEL, allowed_track_ids, utc_now, write_csv, write_json
 
 
 def _evidence(analysis, product_name, theme_key):
@@ -247,7 +247,22 @@ def _creative_briefs(product_name, product):
     ]
 
 
-def generate(analysis, products_config, output_dir):
+def _check_competitor_policy(analysis, products_config, competitors_config):
+    for product_name in products_config["products"]:
+        allowed = allowed_track_ids(competitors_config, product_name)
+        if allowed is None:
+            continue
+        analyzed = {str(item.get("track_id")) for item in analysis.get("products", {}).get(product_name, {}).get("competitors", [])}
+        extra = sorted(analyzed - allowed, key=lambda value: int(value) if value.isdigit() else 0)
+        if extra:
+            raise ValueError(
+                "analysis for {} includes competitors not allowed by config/competitors.json ({}); "
+                "rerun `python3 growth.py analyze` or `python3 growth.py pipeline` before generating".format(product_name, ", ".join(extra))
+            )
+
+
+def generate(analysis, products_config, output_dir, competitors_config=None):
+    _check_competitor_policy(analysis, products_config, competitors_config)
     generated_at = utc_now()
     output_dir = Path(output_dir)
     aso = {}
