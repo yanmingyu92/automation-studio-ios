@@ -88,6 +88,26 @@
           "keywords": ["receipt", "warranty", "tracker", "document", "purchase", "organizer"]
         }
       ]
+    },
+    "Lanternfold": {
+      "known_track_ids": [
+        "6741799909",
+        "6782894084"
+      ],
+      "queries": [
+        {
+          "term": "daily logic puzzle grid",
+          "keywords": ["logic", "puzzle", "daily", "grid", "deduction", "row", "column", "region"]
+        },
+        {
+          "term": "one per row column region puzzle",
+          "keywords": ["row", "column", "region", "grid", "logic", "puzzle", "cell", "place"]
+        },
+        {
+          "term": "offline logic puzzles no ads",
+          "keywords": ["offline", "logic", "puzzle", "ads", "grid", "brain", "daily"]
+        }
+      ]
     }
   }
 }
