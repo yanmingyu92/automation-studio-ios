@@ -177,9 +177,13 @@ def discover(config, products_config, output_dir, fetcher):
                         details["matched_keywords"].append(keyword)
                 details["relevance_score"] += min(description_score, maximum_description)
     minimum = int(config["search"]["minimum_relevance_score"])
-    additional_limit = int(config["search"]["additional_per_product"])
+    default_additional_limit = int(config["search"]["additional_per_product"])
     selected_by_product = {}
     for product_name in config["products"]:
+        additional_limit = int(config["products"][product_name].get("additional_per_product", default_additional_limit))
+        if additional_limit <= 0:
+            selected_by_product[product_name] = []
+            continue
         eligible = []
         for candidate in candidates.values():
             if product_name not in candidate["products"]:

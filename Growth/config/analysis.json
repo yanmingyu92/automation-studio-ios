@@ -6,7 +6,8 @@
   "product_themes": {
     "FieldReport": ["reliability", "sync", "offline", "export_sharing", "voice_transcription", "import_migration", "onboarding_usability", "pricing_subscription", "privacy_ads", "photo_reporting"],
     "BarbellLedger": ["reliability", "sync", "offline", "export_sharing", "import_migration", "progression", "onboarding_usability", "pricing_subscription", "privacy_ads"],
-    "DocKeeper": ["reliability", "sync", "offline", "export_sharing", "ocr_capture", "import_migration", "onboarding_usability", "pricing_subscription", "privacy_ads", "warranty_organization"]
+    "DocKeeper": ["reliability", "sync", "offline", "export_sharing", "ocr_capture", "import_migration", "onboarding_usability", "pricing_subscription", "privacy_ads", "warranty_organization"],
+    "Lanternfold": ["reliability", "offline", "onboarding_usability", "pricing_subscription", "privacy_ads", "puzzle_difficulty", "hints_guidance", "daily_content"]
   },
   "maximum_low_rating_records": 200,
   "maximum_ngrams_per_product": 30,
@@ -83,6 +84,21 @@
       "label": "Photo annotation and inspection reporting",
       "ratings_maximum": 5,
       "phrases": ["inspection", "photo", "photos", "picture", "annotation", "report", "template", "punch list", "site visit", "contractor"]
+    },
+    "puzzle_difficulty": {
+      "label": "Puzzle difficulty, fairness, and variety",
+      "ratings_maximum": 3,
+      "phrases": ["too easy", "too hard", "too difficult", "difficulty", "repetitive", "same puzzle", "guess", "guessing", "multiple solutions", "unsolvable", "impossible", "boring"]
+    },
+    "hints_guidance": {
+      "label": "Hints, explanations, and getting unstuck",
+      "ratings_maximum": 5,
+      "phrases": ["hint", "hints", "stuck", "explain", "explanation", "tutorial", "learn", "rules", "mistake", "undo"]
+    },
+    "daily_content": {
+      "label": "Daily puzzles, streaks, and amount of content",
+      "ratings_maximum": 5,
+      "phrases": ["daily", "every day", "streak", "archive", "new puzzles", "more puzzles", "more levels", "ran out", "run out", "levels"]
     }
   },
   "opportunity_score": {

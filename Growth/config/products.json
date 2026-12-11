@@ -205,6 +205,76 @@
           "screenshots": ["Document camera capture", "OCR text review", "Saved document with warranty metadata"]
         }
       ]
+    },
+    "Lanternfold": {
+      "slug": "lanternfold",
+      "suppressed_experiment_types": ["annual_vs_lifetime_pricing"],
+      "category": "daily grid logic puzzle game",
+      "app_store_url": "",
+      "app_store_status": "UNCONFIGURED — supply a real App Store URL in config/products.json before publishing any link.",
+      "audience": "Puzzle players who want a calm daily logic puzzle that plays offline without ads or an account.",
+      "problem": "Many puzzle games interrupt play with ads, require a connection or sign-in, or give hints that reveal an answer without explaining it.",
+      "value_proposition": "A calm logic puzzle with a new garden every day: one lantern for every row, column and plot, with no ads, no account, and every garden playable offline.",
+      "truthful_claims": [
+        "A new daily garden, sized from 6×6 to 9×9 by day of the week",
+        "Every garden has exactly one solution and can be solved by reasoning alone",
+        "Hints highlight the next logical step and explain why it works",
+        "Puzzles are generated on the device and play offline",
+        "No ads, no tracking, and no sign-in",
+        "Free: today's daily garden and the two days before it, three complete Journey packs with 70 gardens, and the first 3 gardens of each of the three larger packs",
+        "A one-time purchase, no subscription, unlocks all 190 Journey gardens, Endless mode, and the daily archive",
+        "Progress is saved on the device and can be exported",
+        "VoiceOver labels for every cell"
+      ],
+      "feature_details": [
+        {
+          "title": "A new garden every day",
+          "text": "Place one lantern in every row, column and coloured plot of a new daily garden, then build a streak by solving it on its own day."
+        },
+        {
+          "title": "Hints that explain the step",
+          "text": "Ask for a hint to highlight the next logical step and see why it works, then place it yourself or let the game do it."
+        },
+        {
+          "title": "Plays offline, no ads, no account",
+          "text": "Gardens are generated on your device, so they play without a connection, with no ads, no tracking and no sign-in."
+        }
+      ],
+      "aso": {
+        "name": "Lanternfold: Daily Logic",
+        "subtitle": "Calm grid puzzles, no ads",
+        "keyword_list": ["brain", "teaser", "offline", "relaxing", "deduction", "garden", "lantern", "streak", "hint", "region", "zen", "mind", "color", "number", "cozy"],
+        "promotional_text": "A calm logic puzzle with a new garden every day. One lantern for every row, column and plot. No ads, no account, and every garden plays offline."
+      },
+      "custom_product_pages": [
+        {
+          "id": "no-ads-offline",
+          "audience": "Puzzle players who want to play without ads, tracking, or a connection",
+          "keyword_focus": "offline logic puzzle no ads",
+          "headline": "A logic puzzle with no ads and no account.",
+          "subheadline": "Every garden is generated on your device and plays offline.",
+          "related_theme": "privacy_ads",
+          "screenshots": ["Daily garden in play", "Solved garden with share option", "Settings with progress export"]
+        },
+        {
+          "id": "explained-hints",
+          "audience": "Players who want help that teaches the next step",
+          "keyword_focus": "logic puzzle hints",
+          "headline": "Hints that explain the next step.",
+          "subheadline": "A hint highlights the next logical step and says why it works.",
+          "related_theme": "hints_guidance",
+          "screenshots": ["Hint highlighting a row with one cell left", "Hint pointing to a wrong mark", "Garden after the hinted step"]
+        },
+        {
+          "id": "daily-garden",
+          "audience": "Players who enjoy a short daily puzzle habit",
+          "keyword_focus": "daily logic puzzle streak",
+          "headline": "A new garden every day.",
+          "subheadline": "Gardens grow from 6×6 to 9×9 through the week; solve each on its day to build a streak.",
+          "related_theme": "daily_content",
+          "screenshots": ["Today's daily garden", "Streak after solving", "Shared time without the solution"]
+        }
+      ]
     }
   }
 }

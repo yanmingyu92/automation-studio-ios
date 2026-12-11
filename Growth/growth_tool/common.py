@@ -134,3 +134,20 @@ def parse_iso_date(value):
         except ValueError:
             continue
     return None
+
+
+def allowed_track_ids(competitors_config, product_name):
+    """Return the only track IDs a product may analyze, or None when search additions are allowed.
+
+    A product whose competitor config sets additional_per_product to 0 is limited to its
+    known_track_ids, so saved snapshots from an older configuration cannot add other apps.
+    """
+    if not competitors_config:
+        return None
+    product = competitors_config.get("products", {}).get(product_name)
+    if product is None:
+        return None
+    default = int(competitors_config.get("search", {}).get("additional_per_product", 0))
+    if int(product.get("additional_per_product", default)) > 0:
+        return None
+    return {str(track_id) for track_id in product.get("known_track_ids", [])}

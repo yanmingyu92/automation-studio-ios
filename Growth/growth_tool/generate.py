@@ -1,7 +1,7 @@
 import html
 from pathlib import Path
 
-from .common import GENERATED_LABEL, utc_now, write_csv, write_json
+from .common import GENERATED_LABEL, allowed_track_ids, utc_now, write_csv, write_json
 
 
 def _evidence(analysis, product_name, theme_key):
@@ -183,7 +183,8 @@ def _experiments_for_product(product_name, product, analysis):
             "pricing_context": common,
         },
     ]
-    return experiments
+    suppressed = set(product.get("suppressed_experiment_types", []))
+    return [experiment for experiment in experiments if experiment["type"] not in suppressed]
 
 
 def _creative_briefs(product_name, product):
@@ -246,7 +247,22 @@ def _creative_briefs(product_name, product):
     ]
 
 
-def generate(analysis, products_config, output_dir):
+def _check_competitor_policy(analysis, products_config, competitors_config):
+    for product_name in products_config["products"]:
+        allowed = allowed_track_ids(competitors_config, product_name)
+        if allowed is None:
+            continue
+        analyzed = {str(item.get("track_id")) for item in analysis.get("products", {}).get(product_name, {}).get("competitors", [])}
+        extra = sorted(analyzed - allowed, key=lambda value: int(value) if value.isdigit() else 0)
+        if extra:
+            raise ValueError(
+                "analysis for {} includes competitors not allowed by config/competitors.json ({}); "
+                "rerun `python3 growth.py analyze` or `python3 growth.py pipeline` before generating".format(product_name, ", ".join(extra))
+            )
+
+
+def generate(analysis, products_config, output_dir, competitors_config=None):
+    _check_competitor_policy(analysis, products_config, competitors_config)
     generated_at = utc_now()
     output_dir = Path(output_dir)
     aso = {}
@@ -398,13 +414,13 @@ def _generate_sites(products_config, site_dir, generated_at, label):
             )
         )
     index_body = """    <section class="hero">
-      <p class="eyebrow">Three offline-first product concepts</p>
+      <p class="eyebrow">{} offline-first product concepts</p>
       <h1>Launch pages built around concrete workflows.</h1>
       <p>These static concepts use configured product capabilities only. App Store destinations remain unconfigured until real URLs are supplied.</p>
     </section>
     <ul class="card-grid" aria-label="Products">
 {}
-    </ul>""".format("\n".join(cards))
+    </ul>""".format(len(cards), "\n".join(cards))
     write_text(site_dir / "index.html", _html_page("Launch concepts", index_body, label, navigation, root_relative=True))
     for product_name, product in products_config["products"].items():
         features = "\n".join(

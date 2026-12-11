@@ -3,7 +3,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from .common import GENERATED_LABEL, round_number, utc_now, write_csv, write_json
+from .common import GENERATED_LABEL, allowed_track_ids, round_number, utc_now, write_csv, write_json
 
 
 def _normalized_text(value):
@@ -74,7 +74,7 @@ def _unique_reviews(reviews):
     return {review["review_id"]: review for review in reviews}
 
 
-def analyze(fetch_data, products_config, config, output_dir, input_path=None):
+def analyze(fetch_data, products_config, config, output_dir, input_path=None, competitors_config=None):
     generated_at = utc_now()
     maximum_ids = int(config["maximum_review_ids_per_item"])
     product_results = {}
@@ -84,6 +84,11 @@ def analyze(fetch_data, products_config, config, output_dir, input_path=None):
     opportunity_rows = []
     for product_name in products_config["products"]:
         selected = [item for item in fetch_data["competitors"] if product_name in item["products"]]
+        allowed = allowed_track_ids(competitors_config, product_name)
+        excluded = []
+        if allowed is not None:
+            excluded = sorted({str(item["track_id"]) for item in selected if str(item["track_id"]) not in allowed}, key=int)
+            selected = [item for item in selected if str(item["track_id"]) in allowed]
         reviews_by_id = {}
         for competitor in selected:
             for review in competitor["sampled_reviews"]:
@@ -248,6 +253,11 @@ def analyze(fetch_data, products_config, config, output_dir, input_path=None):
             low_rows.append({"product": product_name, **record})
         product_results[product_name] = {
             "competitors": competitor_results,
+            "competitor_policy": {
+                "allowed_track_ids": sorted(allowed, key=int) if allowed is not None else None,
+                "excluded_snapshot_track_ids": excluded,
+                "note": "Only known_track_ids from config/competitors.json are analyzed for this product." if allowed is not None else "Known and search-selected competitors from the fetch snapshot are analyzed.",
+            },
             "sample_scope": fetch_data["review_sample_scope"],
             "rating_distribution": _rating_distribution(reviews),
             "recent_low_rating_reviews": low_records,
