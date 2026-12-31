@@ -36,7 +36,7 @@ GitHub references: [Official MCP setup](https://docs.github.com/en/copilot/how-t
 
 Set the app name to `FieldReport`, `BarbellLedger`, `DocKeeper`, or `Lanternfold`:
 
-`resolve_xcodegen` uses `XCODEGEN_PATH`, then this checkout's `.tools/XcodeGen` (copy the main checkout's `.tools/XcodeGen` into a worktree to reuse it), then the checksum-verified download; see "Generator setup" in `docs/release-automation.md`.
+`resolve_xcodegen` uses `XCODEGEN_PATH`, then this checkout's `.tools/XcodeGen` (copy the main checkout's `.tools/XcodeGen` into a worktree to reuse it), then the checksum-verified download. A candidate counts only when `--version` exits 0 and prints exactly `Version: 2.46.0`; an explicit `XCODEGEN_PATH` that fails is an error, a `.tools/XcodeGen` copy that fails or is not executable falls through to the download, and a cached download that fails stops with an error that says how to clear the cache. See "Generator setup" in `docs/release-automation.md`.
 
 ```sh
 APP=FieldReport
