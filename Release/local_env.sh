@@ -87,10 +87,15 @@ resolve_xcodegen() {
             candidate=$(physical_path "$candidate") || return 1
             if ! xcodegen_version_ok "$candidate"; then
                 # The installer just accepted this copy, so it fails only intermittently or
-                # changed in between; the path is shell-quoted as one argument.
-                local cache
-                cache=$(dirname -- "$(dirname -- "$candidate")")
+                # changed in between. The hint names the unresolved cache entry, never the
+                # resolved executable's directories: if the entry or its bin/ is a symlink,
+                # those can lie outside the cache. `rm -rf` on the entry removes a link
+                # without following it, and the path is shell-quoted as one argument.
+                local cache="$RELEASE_ROOT/DerivedData/Tools/XcodeGen-$XCODEGEN_VERSION"
                 echo "The cached XcodeGen passed the installer's check but failed this one, so it is unreliable or was changed; it was left untouched. To clear the cache, run: rm -rf -- $(printf '%q' "$cache")" >&2
+                if [[ -L "$cache" ]]; then
+                    echo "$cache is a symlink to $(readlink -- "$cache"); this removes only the link, not the directory it points to." >&2
+                fi
                 echo "Then rerun the command that failed; it downloads and verifies a fresh copy." >&2
                 return 1
             fi

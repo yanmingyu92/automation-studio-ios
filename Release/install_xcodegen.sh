@@ -10,9 +10,17 @@ SHA256="4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806"
 TOOLS="$ROOT/DerivedData/Tools"
 DESTINATION="$TOOLS/XcodeGen-$VERSION"
 EXECUTABLE="$DESTINATION/bin/xcodegen"
-# The path is shell-quoted as one argument, so the printed command is safe to copy even
-# when the checkout path contains spaces, quotes or $.
-CLEAR_HINT="To clear the cache, run: rm -rf -- $(printf '%q' "$DESTINATION")
+# The hint always names the cache entry itself, never a resolved target: `rm -rf` on a
+# path whose last component is a symlink removes only the link, and it does not follow
+# links inside a directory, so the command cannot reach a directory the cache points to.
+# The path is shell-quoted as one argument, so it is safe to copy even when the checkout
+# path contains spaces, quotes or $.
+CLEAR_HINT="To clear the cache, run: rm -rf -- $(printf '%q' "$DESTINATION")"
+if [[ -L "$DESTINATION" ]]; then
+    CLEAR_HINT+="
+$DESTINATION is a symlink to $(readlink -- "$DESTINATION"); this removes only the link, not the directory it points to."
+fi
+CLEAR_HINT+="
 Then rerun the command that failed; it downloads and verifies a fresh copy."
 
 # Succeeds only when the XcodeGen at $1 exits 0 and its stdout is exactly the pinned
