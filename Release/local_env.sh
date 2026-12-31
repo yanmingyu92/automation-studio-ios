@@ -85,7 +85,15 @@ resolve_xcodegen() {
         if [[ -z "$candidate" ]]; then
             candidate=$("$RELEASE_ROOT/Release/install_xcodegen.sh") || return 1
             candidate=$(physical_path "$candidate") || return 1
-            xcodegen_version_ok "$candidate" || return 1
+            if ! xcodegen_version_ok "$candidate"; then
+                # The installer just accepted this copy, so it fails only intermittently or
+                # changed in between; the path is shell-quoted as one argument.
+                local cache
+                cache=$(dirname -- "$(dirname -- "$candidate")")
+                echo "The cached XcodeGen passed the installer's check but failed this one, so it is unreliable or was changed; it was left untouched. To clear the cache, run: rm -rf -- $(printf '%q' "$cache")" >&2
+                echo "Then rerun the command that failed; it downloads and verifies a fresh copy." >&2
+                return 1
+            fi
         fi
     fi
     XCODEGEN_PATH=$candidate

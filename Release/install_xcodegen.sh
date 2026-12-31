@@ -10,7 +10,10 @@ SHA256="4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806"
 TOOLS="$ROOT/DerivedData/Tools"
 DESTINATION="$TOOLS/XcodeGen-$VERSION"
 EXECUTABLE="$DESTINATION/bin/xcodegen"
-CLEAR_HINT="To clear the cache and download again, run: rm -rf '$DESTINATION'"
+# The path is shell-quoted as one argument, so the printed command is safe to copy even
+# when the checkout path contains spaces, quotes or $.
+CLEAR_HINT="To clear the cache, run: rm -rf -- $(printf '%q' "$DESTINATION")
+Then rerun the command that failed; it downloads and verifies a fresh copy."
 
 # Succeeds only when the XcodeGen at $1 exits 0 and its stdout is exactly the pinned
 # version; otherwise names the path, exit status, stdout and stderr on stderr after the
@@ -47,16 +50,22 @@ mkdir -p "$TOOLS"
 TEMPORARY=$(mktemp -d "$TOOLS/.xcodegen.XXXXXX")
 trap 'rm -rf "$TEMPORARY"' EXIT
 ARCHIVE="$TEMPORARY/xcodegen.zip"
+download_failed() {
+    echo "$1 Nothing was cached and the temporary download was discarded. Rerun the command that failed to retry the download; if it keeps failing, check the network connection or proxy." >&2
+    exit 1
+}
 curl --fail --location --silent --show-error \
     "https://github.com/yonaskolb/XcodeGen/releases/download/$VERSION/xcodegen.zip" \
-    --output "$ARCHIVE"
-echo "$SHA256  $ARCHIVE" | shasum -a 256 -c - >&2
-unzip -q "$ARCHIVE" -d "$TEMPORARY"
-version_ok "$TEMPORARY/xcodegen/bin/xcodegen" "Downloaded"
+    --output "$ARCHIVE" || download_failed "Downloading XcodeGen $VERSION failed."
+echo "$SHA256  $ARCHIVE" | shasum -a 256 -c - >&2 ||
+    download_failed "The downloaded archive does not match the pinned SHA-256 $SHA256."
+unzip -q "$ARCHIVE" -d "$TEMPORARY" || download_failed "The downloaded archive could not be extracted."
+version_ok "$TEMPORARY/xcodegen/bin/xcodegen" "Downloaded" ||
+    download_failed "The downloaded XcodeGen failed the version check."
 # `mv` into an existing directory would nest the copy inside it; another process may have
 # created the cache while this one downloaded.
 if [[ -e "$DESTINATION" || -L "$DESTINATION" ]]; then
-    echo "$DESTINATION appeared while downloading; run again to check it." >&2
+    echo "$DESTINATION appeared while this download was running, so the download was discarded. Rerun the command that failed to check that copy." >&2
     exit 1
 fi
 mv "$TEMPORARY/xcodegen" "$DESTINATION"
